@@ -29,6 +29,7 @@
                         <button class="ride-tab-btn" id="tabRideXplosion" onclick="switchActiveRide('xplosion')">XPLOSION</button>
                         <button class="ride-tab-btn" id="tabRidePinball" onclick="switchActiveRide('pinball')">🎱 FLIPPER</button>
                         <button class="ride-tab-btn" id="tabRideSoundExpress" onclick="switchActiveRide('soundexpress')">🎵 SOUND EXPRESS</button>
+                        <button class="ride-tab-btn" id="tabRideRotator" onclick="switchActiveRide('rotator')">🌀 ROTATOR</button>
                         <a href="dj.html" class="ride-tab-btn" id="tabRideDJ" style="text-decoration: none; display: inline-flex; align-items: center; color: inherit;">🎧 DJ STAGE</a>
                     </div>
                     <span class="hmi-sub" id="rideDeskSub">LEITSTAND / OPERATOR DESK</span>
@@ -177,8 +178,8 @@
                         <span id="adTimerBadge" style="background: #27272a; color: #fff; font-family: var(--font-mono); font-weight: 900; font-size: 0.85rem; padding: 2px 8px; border-radius: 4px;">0:00</span>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px;">
-                        <select id="adTourSelect" style="background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.8rem;">
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px;">
+                        <select id="adTourSelect" style="min-width: 0; width: 100%; background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.8rem;">
                             <option value="0">Tour 1: Klassiker (Harmonisch)</option>
                             <option value="1">Tour 2: Reko-Drift (Katapult)</option>
                             <option value="2">Tour 3: Turbo-Power (Druck)</option>
@@ -316,8 +317,8 @@
                         <span style="font-weight: 900; font-size: 0.85rem; color: #38bdf8; font-family: var(--font-mono);">🎵 SOUND EXPRESS AUTODRIVE</span>
                         <span id="adSeTimerBadge" style="background: #27272a; color: #fff; font-family: var(--font-mono); font-weight: 900; font-size: 0.85rem; padding: 2px 8px; border-radius: 4px;">0:00</span>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px;">
-                        <select id="adSeTourSelect" onchange="updateSoundExpressAutoDriveConfig()" style="background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px;">
+                        <select id="adSeTourSelect" onchange="updateSoundExpressAutoDriveConfig()" style="min-width: 0; width: 100%; background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
                             <option value="0" selected>Tour 1: Kirmes-Klassiker (Showman Mix)</option>
                             <option value="1">Tour 2: Vollgas-Party (High-Speed &amp; Kicks)</option>
                             <option value="2">Tour 3: Nostalgie-Welle (Sanfter Klassiker)</option>
@@ -344,6 +345,16 @@
                             <option value="30" selected>Pause: 30s</option>
                             <option value="45">Pause: 45s</option>
                         </select>
+                    </div>
+                    <!-- Zusatzhaken: NPC-Reaktion auf Jingles für Sound Express -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding: 6px 8px; background: #0c1420; border: 1px solid #0284c7; border-radius: 4px;">
+                        <label style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.73rem; color: #38bdf8; cursor: pointer; font-weight: bold;" title="Wenn aktiv, reagieren die Besucher im Sound Express während AutoDrive automatisch auf deine selbst abgespielten Jingles!">
+                            <input type="checkbox" id="adSeJingleReactCheck" checked onchange="updateSoundExpressAutoDriveConfig()" style="accent-color: #38bdf8; width: 16px; height: 16px;">
+                            🔊 JINGLE ➔ NPC-REAKTION
+                        </label>
+                        <button type="button" onclick="openJingleModal()" style="background: #1e293b; color: #38bdf8; border: 1px solid #0284c7; border-radius: 4px; padding: 4px 8px; font-family: var(--font-mono); font-size: 0.7rem; font-weight: bold; cursor: pointer;">
+                            🎵 JINGLES EINSTELLEN
+                        </button>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center;">
                         <div style="background: #09090b; border: 1px solid #27272a; border-radius: 4px; padding: 6px 10px; text-align: center;">
@@ -392,6 +403,137 @@
                 </div>
             </div>
 
+            <!-- ROTATOR LEFT PANEL -->
+            <div id="leftViewRotator" style="display: none;">
+                <div class="col-header">
+                    <span class="col-tag">ROTATOR SAFETY</span>
+                    <h3>SYSTEM &amp; SICHERHEIT</h3>
+                </div>
+
+                <!-- Bügelsteuerung -->
+                <div class="harness-cluster">
+                    <button class="harness-btn btn-harness-close" onclick="sendCmd({ setRotatorHarness: true })">
+                        <span class="btn-icon">🔒</span>
+                        <span class="harness-lbl">BÜGEL SCHLIESSEN</span>
+                        <span class="harness-sub">ALLE SITZE VERRIEGELN</span>
+                    </button>
+                    <button class="harness-btn btn-harness-open" onclick="sendCmd({ setRotatorHarness: false })">
+                        <span class="btn-icon">🔓</span>
+                        <span class="harness-lbl">BÜGEL ÖFFNEN</span>
+                        <span class="harness-sub">FAHRGAST-AUSSTIEG</span>
+                    </button>
+                </div>
+
+                <!-- Hauptschalter / Pumpe / Kompressor / Freigabe -->
+                <div class="center-buttons-grid">
+                    <button class="pult-btn toggle-btn" id="btnRotatorRideOn" onclick="toggleRotatorBool('rideOn', 'setRotatorRideOn')">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">HAUPTSCHALTER</span>
+                    </button>
+                    <button class="pult-btn toggle-btn" id="btnRotatorPump" onclick="toggleRotatorBool('pumpOn', 'setRotatorPump')">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">HYDRAULIK PUMPE</span>
+                    </button>
+                    <button class="pult-btn toggle-btn" id="btnRotatorComp" onclick="toggleRotatorBool('compOn', 'setRotatorComp')">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">KOMPRESSOR</span>
+                    </button>
+                    <button class="pult-btn toggle-btn" id="btnRotatorPossible" onclick="toggleRotatorBool('ridePossibleOn', 'setRotatorPossible')">
+                        <span class="btn-led"></span>
+                        <span class="btn-text">FAHRFREIGABE</span>
+                    </button>
+                </div>
+
+                <!-- Rotator AutoDrive Panel -->
+                <div class="autodrive-card" style="border-color: #06b6d4; margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                        <span style="font-weight: 900; font-size: 0.85rem; color: #22d3ee; font-family: var(--font-mono);">🌀 ROTATOR AUTODRIVE</span>
+                        <span id="adRotatorTimerBadge" style="background: #27272a; color: #fff; font-family: var(--font-mono); font-weight: 900; font-size: 0.85rem; padding: 2px 8px; border-radius: 4px;">0:00</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px;">
+                        <select id="adRotatorTourSelect" style="min-width: 0; width: 100%; background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
+                            <option value="0" selected>Tour 1: Classic Space-Mix</option>
+                            <option value="1">Tour 2: High-Speed Rotation</option>
+                            <option value="2">Tour 3: Extreme Invertor-Show</option>
+                            <option value="3">Tour 4: Kirmes-Original (Profi-Showfahrt)</option>
+                            <option value="4">Tour 5: Dynamische Kirmes-Tour (Jede Fahrt neu!)</option>
+                        </select>
+                        <select id="adRotatorDurationSelect" onchange="updateRotatorAutoDriveConfig()" style="background: #09090b; color: #22d3ee; border: 1px solid #3f3f46; border-radius: 4px; padding: 3px 6px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: bold;">
+                            <option value="2">2 Min</option>
+                            <option value="3" selected>3 Min</option>
+                            <option value="4">4 Min</option>
+                            <option value="5">5 Min</option>
+                        </select>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.75rem;">
+                        <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                            <input type="checkbox" id="adRotatorLoopCheck" onchange="updateRotatorAutoDriveConfig()" style="accent-color: #06b6d4; width: 16px; height: 16px;">
+                            <span>ENDLOS</span>
+                        </label>
+                        <select id="adRotatorPauseSelect" onchange="updateRotatorAutoDriveConfig()" style="background: #18181b; color: #22d3ee; border: 1px solid #3f3f46; border-radius: 4px; padding: 3px 6px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: bold;">
+                            <option value="15">Pause: 15s</option>
+                            <option value="30" selected>Pause: 30s</option>
+                            <option value="45">Pause: 45s</option>
+                        </select>
+                    </div>
+                    <!-- Zusatzhaken: NPC-Reaktion auf Jingles für Rotator -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding: 6px 8px; background: #0c1420; border: 1px solid #0e7490; border-radius: 4px;">
+                        <label style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.73rem; color: #22d3ee; cursor: pointer; font-weight: bold;" title="Wenn aktiv, reagieren die Besucher im Rotator während AutoDrive automatisch auf deine selbst abgespielten Jingles!">
+                            <input type="checkbox" id="adRotatorJingleReactCheck" checked onchange="updateRotatorAutoDriveConfig()" style="accent-color: #06b6d4; width: 16px; height: 16px;">
+                            🔊 JINGLE ➔ NPC-REAKTION
+                        </label>
+                        <button type="button" onclick="openJingleModal()" style="background: #082f49; color: #22d3ee; border: 1px solid #06b6d4; border-radius: 4px; padding: 4px 8px; font-family: var(--font-mono); font-size: 0.7rem; font-weight: bold; cursor: pointer;">
+                            🎵 JINGLES EINSTELLEN
+                        </button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center;">
+                        <div style="background: #09090b; border: 1px solid #27272a; border-radius: 4px; padding: 6px 10px; text-align: center;">
+                            <div style="font-size: 0.65rem; color: #71717a; font-family: var(--font-mono); font-weight: bold;">PHASE</div>
+                            <div id="adRotatorPhaseText" style="font-family: var(--font-mono); font-weight: 900; font-size: 0.80rem; color: #22d3ee;">BEREIT</div>
+                        </div>
+                        <button id="btnRotatorAutoDriveToggle" class="pult-btn full-btn" style="height: 100%; padding: 8px; font-weight: 900; border-color: #06b6d4;" onclick="toggleRotatorAutoDrive()">
+                            <span class="btn-led" id="adRotatorLed"></span>
+                            <span id="adRotatorBtnLabel">STARTEN</span>
+                        </button>
+                        <button id="btnRotatorForceStart" class="pult-btn full-btn" style="height: 100%; padding: 8px; font-weight: 900; border-color: #22c55e; color: #86efac;" onclick="forceStartRotatorAutoDrive()">
+                            ⚡ SOFORT START
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Rotator Status LEDs -->
+                <div class="gondola-status-panel" style="margin-bottom: 10px;">
+                    <div class="status-led-row">
+                        <span class="led-lbl">BOOTED / SYSTEM</span>
+                        <span class="status-badge" id="rotBootedBadge">OFFLINE</span>
+                    </div>
+                    <div class="status-led-row">
+                        <span class="led-lbl">DISPATCH (EINSTIEG)</span>
+                        <span class="status-badge" id="rotDispatchBadge">NEIN</span>
+                    </div>
+                    <div class="status-led-row">
+                        <span class="led-lbl">PODIUM / HUB</span>
+                        <span class="status-badge" id="rotHubBadge">OBEN</span>
+                    </div>
+                    <div class="status-led-row">
+                        <span class="led-lbl">BÜGEL STATUS</span>
+                        <span class="status-badge" id="rotHarnessBadge">OFFEN</span>
+                    </div>
+                </div>
+
+                <!-- Rotator Sitz-Matrix -->
+                <div class="gondola-matrix-card">
+                    <div class="gondola-matrix-header">
+                        <span>ROTATOR SITZPLAN (<span id="rotSeatsSummary">0/0</span>)</span>
+                        <span class="gondola-matrix-legend">
+                            <span class="leg-item"><span class="leg-dot safe"></span>ZU</span>
+                            <span class="leg-item"><span class="leg-dot warn"></span>OFFEN</span>
+                        </span>
+                    </div>
+                    <div id="rotatorSeatsGrid" style="display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; padding: 8px;"></div>
+                </div>
+            </div>
+
             <!-- BOOSTER LEFT PANEL -->
             <div id="leftViewBooster" style="display: none;">
                 <div class="col-header">
@@ -431,8 +573,8 @@
                         <span style="font-weight: 900; font-size: 0.85rem; color: #fb923c; font-family: var(--font-mono);">🚀 BOOSTER AUTODRIVE</span>
                         <span id="adBoosterTimerBadge" style="background: #27272a; color: #fff; font-family: var(--font-mono); font-weight: 900; font-size: 0.85rem; padding: 2px 8px; border-radius: 4px;">0:00</span>
                     </div>
-                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px;">
-                        <select id="adBoosterTourSelect" style="background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px;">
+                        <select id="adBoosterTourSelect" style="min-width: 0; width: 100%; background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
                             <option value="0" selected>Tour 1: Show-Mix (Vorwaerts &amp; Rueckwaerts)</option>
                             <option value="1">Tour 2: Turbo-Overdrive (Vollgas)</option>
                             <option value="2">Tour 3: THE REAL PROPELLER SHOW (Dynamic Mix)</option>
@@ -454,6 +596,16 @@
                             <option value="30" selected>Pause: 30s</option>
                             <option value="45">Pause: 45s</option>
                         </select>
+                    </div>
+                    <!-- Zusatzhaken: NPC-Reaktion auf Jingles für Booster -->
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; padding: 6px 8px; background: #1c1209; border: 1px solid #ea580c; border-radius: 4px;">
+                        <label style="display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 0.73rem; color: #fb923c; cursor: pointer; font-weight: bold;" title="Wenn aktiv, reagieren die Besucher im Booster während AutoDrive automatisch auf deine selbst abgespielten Jingles!">
+                            <input type="checkbox" id="adBoosterJingleReactCheck" checked onchange="updateBoosterAutoDriveConfig()" style="accent-color: #f97316; width: 16px; height: 16px;">
+                            🔊 JINGLE ➔ NPC-REAKTION
+                        </label>
+                        <button type="button" onclick="openJingleModal()" style="background: #27150a; color: #fb923c; border: 1px solid #ea580c; border-radius: 4px; padding: 4px 8px; font-family: var(--font-mono); font-size: 0.7rem; font-weight: bold; cursor: pointer;">
+                            🎵 JINGLES EINSTELLEN
+                        </button>
                     </div>
                     <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center;">
                         <div style="background: #09090b; border: 1px solid #27272a; border-radius: 4px; padding: 6px 10px; text-align: center;">
@@ -666,16 +818,16 @@
                 </div>
 
                 <!-- Gondelbremse & Automatik-Bremse & Freigabe -->
-                <div class="center-buttons-grid" style="grid-template-columns: 1fr 1fr 1fr; margin-bottom: 10px;">
-                    <button class="pult-btn toggle-btn" id="btnPinballBrake" onclick="toggleCmd('setPinballGondolaBrake')">
+                <div class="center-buttons-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px;">
+                    <button class="pult-btn toggle-btn" id="btnPinballBrake" style="padding: 8px 4px; font-size: 0.68rem;" onclick="toggleCmd('setPinballGondolaBrake')">
                         <span class="btn-led"></span>
-                        <span class="btn-text">🛑 GONDELBREMSE</span>
+                        <span class="btn-text">🛑 BREMSE</span>
                     </button>
-                    <button class="pult-btn toggle-btn" id="btnPinballAutoBrake" onclick="sendCmd({ setPinballAutoBrake: true })">
+                    <button class="pult-btn toggle-btn" id="btnPinballAutoBrake" style="padding: 8px 4px; font-size: 0.68rem;" onclick="sendCmd({ setPinballAutoBrake: true })">
                         <span class="btn-led"></span>
                         <span class="btn-text">🎯 AUTO-BREMSE</span>
                     </button>
-                    <button class="pult-btn toggle-btn" id="btnPinballDispatch" onclick="sendCmd({ setPinballDispatch: true })" style="border-color: #22c55e;">
+                    <button class="pult-btn toggle-btn" id="btnPinballDispatch" onclick="sendCmd({ setPinballDispatch: true })" style="border-color: #22c55e; padding: 8px 4px; font-size: 0.68rem;">
                         <span class="btn-led" id="ledPinballDispatch"></span>
                         <span class="btn-text">🟢 FREIGABE</span>
                     </button>
@@ -716,8 +868,8 @@
                         <span id="adPinballTimerBadge" style="background: #27272a; color: #fff; font-family: var(--font-mono); font-weight: 900; font-size: 0.85rem; padding: 2px 8px; border-radius: 4px;">0:00</span>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 8px;">
-                        <select id="adPinballTourSelect" style="background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
+                    <div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-bottom: 8px;">
+                        <select id="adPinballTourSelect" style="min-width: 0; width: 100%; background: #09090b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 4px; padding: 6px 8px; font-family: var(--font-mono); font-size: 0.78rem;">
                             <option value="0" selected>★ ULTIMATE SHOWMAN-MIX (Max Kinetik) ★</option>
                             <option value="1">Tour 2: SIMON (Meeß Show-Choreo 00:00 - 05:25)</option>
                             <option value="2">Tour 3: Test 1 (Exakter Ablauf 00:00 - 05:25)</option>
@@ -949,6 +1101,107 @@
                             <button class="pult-btn full-btn" onclick="sendCmd({ setSoundExpressReset: true })">
                                 <span>🔄 SYSTEM RESET</span>
                             </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ROTATOR DRIVE PANEL -->
+            <div id="driveViewRotator" style="display: none;">
+                <div class="col-header">
+                    <span class="col-tag">SPACE TRAINER</span>
+                    <h3>ROTATOR ANTRIEBS-PULT</h3>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- 3-Achsen Fader Block -->
+                    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;">
+                        <!-- Hauptantrieb -->
+                        <div class="fader-strip booster-fader-strip">
+                            <div class="fader-title">HAUPT-ARM</div>
+                            <div class="fader-display" id="valRotatorMain">0%</div>
+                            <div class="fader-bay">
+                                <input type="range" min="-100" max="100" value="0" class="vertical-slider" id="faderRotatorMain" oninput="sendRotatorSpeed('main', this.value)">
+                                <div class="fader-scale"><span>+100</span><span>+50</span><span>0</span><span>-50</span><span>-100</span></div>
+                            </div>
+                            <div class="speed-pad mini-pad">
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('main', -100)">-100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('main', 100)">+100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('main', -50)">-50%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('main', 50)">+50%</button>
+                                <button class="btn-speed s-stop" style="grid-column: span 2;" onclick="setRotatorSpeedPreset('main', 0)">0% STOP</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; width: 100%;">
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorMainOn" style="grid-column: span 2;" onclick="toggleRotatorBool('mainOn', 'setRotatorMainOn')">MOTOR EIN</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorMainDir" onclick="toggleRotatorDir('main')">REV</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorMainPark" onclick="toggleRotatorPark('main')">PARK</button>
+                            </div>
+                        </div>
+
+                        <!-- Kreuz -->
+                        <div class="fader-strip booster-fader-strip">
+                            <div class="fader-title">KREUZ</div>
+                            <div class="fader-display" id="valRotatorCross">0%</div>
+                            <div class="fader-bay">
+                                <input type="range" min="-100" max="100" value="0" class="vertical-slider" id="faderRotatorCross" oninput="sendRotatorSpeed('cross', this.value)">
+                                <div class="fader-scale"><span>+100</span><span>+50</span><span>0</span><span>-50</span><span>-100</span></div>
+                            </div>
+                            <div class="speed-pad mini-pad">
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('cross', -100)">-100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('cross', 100)">+100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('cross', -50)">-50%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('cross', 50)">+50%</button>
+                                <button class="btn-speed s-stop" style="grid-column: span 2;" onclick="setRotatorSpeedPreset('cross', 0)">0% STOP</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; width: 100%;">
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorCrossOn" style="grid-column: span 2;" onclick="toggleRotatorBool('crossOn', 'setRotatorCrossOn')">MOTOR EIN</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorCrossDir" onclick="toggleRotatorDir('cross')">REV</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorCrossPark" onclick="toggleRotatorPark('cross')">PARK</button>
+                            </div>
+                        </div>
+
+                        <!-- Invertor -->
+                        <div class="fader-strip booster-fader-strip">
+                            <div class="fader-title">INVERTOR</div>
+                            <div class="fader-display" id="valRotatorInv">0%</div>
+                            <div class="fader-bay">
+                                <input type="range" min="-100" max="100" value="0" class="vertical-slider" id="faderRotatorInv" oninput="sendRotatorSpeed('inv', this.value)">
+                                <div class="fader-scale"><span>+100</span><span>+50</span><span>0</span><span>-50</span><span>-100</span></div>
+                            </div>
+                            <div class="speed-pad mini-pad">
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('inv', -100)">-100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('inv', 100)">+100%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('inv', -50)">-50%</button>
+                                <button class="btn-speed" onclick="setRotatorSpeedPreset('inv', 50)">+50%</button>
+                                <button class="btn-speed s-stop" style="grid-column: span 2;" onclick="setRotatorSpeedPreset('inv', 0)">0% STOP</button>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; width: 100%;">
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorInvOn" style="grid-column: span 2;" onclick="toggleRotatorBool('invOn', 'setRotatorInvertorOn')">MOTOR EIN</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorInvDir" onclick="toggleRotatorDir('inv')">REV</button>
+                                <button class="pult-btn toggle-btn btn-tiny" id="btnRotatorInvPark" onclick="toggleRotatorPark('inv')">PARK</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rotator Hub, Dispatch & Not-Aus -->
+                    <div class="booster-controls-col">
+                        <div class="booster-park-box">
+                            <span class="rack-lbl">PODIUM / HUB-STEUERUNG</span>
+                            <div class="park-btn-row">
+                                <button class="park-action-btn" onclick="sendCmd({ setRotatorHub: 1 })">⬇️ HUB FWD</button>
+                                <button class="park-action-btn" onclick="sendCmd({ setRotatorHub: -1 })">⬆️ HUB BWD</button>
+                            </div>
+                            <button class="pult-btn full-btn" onclick="sendCmd({ setRotatorHub: 0 })">⏹️ HUB STOP</button>
+                        </div>
+
+                        <div class="booster-park-box">
+                            <span class="rack-lbl">DISPATCH &amp; RESET</span>
+                            <div class="park-btn-row">
+                                <button class="park-action-btn" id="btnRotatorDispatchOn" onclick="sendCmd({ setRotatorDispatch: true })">✅ DISPATCH AN</button>
+                                <button class="park-action-btn" id="btnRotatorDispatchOff" onclick="sendCmd({ setRotatorDispatch: false })">🚫 DISPATCH AUS</button>
+                            </div>
+                            <button class="pult-btn full-btn" onclick="sendCmd({ setRotatorReset: true })">🔄 POSITION RESET</button>
+                            <button class="pult-btn full-btn" style="border-color: #ef4444; color: #fca5a5; margin-top: 6px;" onclick="sendCmd({ setRotatorEStop: true })">🛑 ROTATOR NOT-AUS</button>
                         </div>
                     </div>
                 </div>
@@ -1461,6 +1714,9 @@
                         <button class="mh-tab-btn active" id="tabBtnMhProg" onclick="switchMhTab('prog')">🎯 MUSTER</button>
                         <button class="mh-tab-btn" id="tabBtnMhColor" onclick="switchMhTab('color')">🌈 FARBE</button>
                         <button class="mh-tab-btn" id="tabBtnMhGobo" onclick="switchMhTab('gobo')">🔮 GOBO</button>
+                        <button class="mh-tab-btn" id="tabBtnSpotsProg" onclick="switchMhTab('spots')">💡 LICHTER</button>
+                        <button class="mh-tab-btn" id="tabBtnChaserProg" onclick="switchMhTab('chaser')">✨ CHASER</button>
+                        <button class="mh-tab-btn" id="tabBtnLedColorProg" onclick="switchMhTab('ledcol')">🎇 LED</button>
                     </div>
 
                     <!-- Panel 1: Bewegungsmuster -->
@@ -1481,6 +1737,27 @@
                     <div class="mh-tab-panel" id="panelMhGobo">
                         <div class="mh-matrix-grid" id="gridMhGobo">
                             <span class="mh-loading">Lade Gobos aus Spiel...</span>
+                        </div>
+                    </div>
+
+                    <!-- Panel 4: Alle Scheinwerfer-Farben (42) -->
+                    <div class="mh-tab-panel" id="panelSpotsProg">
+                        <div class="mh-matrix-grid" id="gridSpotsProg">
+                            <span class="mh-loading">Lade Scheinwerfer-Programme aus Spiel...</span>
+                        </div>
+                    </div>
+
+                    <!-- Panel 5: Alle Chaser-Programme -->
+                    <div class="mh-tab-panel" id="panelChaserProg">
+                        <div class="mh-matrix-grid" id="gridChaserProg">
+                            <span class="mh-loading">Lade Chaser aus Spiel...</span>
+                        </div>
+                    </div>
+
+                    <!-- Panel 6: Alle LED-Farbprogramme (32) -->
+                    <div class="mh-tab-panel" id="panelLedColorProg">
+                        <div class="mh-matrix-grid" id="gridLedColorProg">
+                            <span class="mh-loading">Lade LED-Farben aus Spiel...</span>
                         </div>
                     </div>
                 <!-- MH Dynamic Sliders (Tempo, Gobo-Drehung & Lichtintensität) -->

@@ -2,1011 +2,1434 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BEYOND BEATS // FESTIVAL STAGE CONTROL</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>BEYOND BEATS - Stage Control</title>
     <link rel="stylesheet" href="style.css">
     <style>
         :root {
-            --dj-primary: #a855f7;
-            --dj-accent: #06b6d4;
-            --dj-flame: #f97316;
-            --dj-co2: #0284c7;
-            --dj-glow: rgba(168, 85, 247, 0.4);
+            --bg-app: #0d0f13;
+            --bg-pane: #13161c;
+            --bg-well: #0a0c0f;
+            --bg-ctrl: #1b1f28;
+            --bg-ctrl-hover: #232834;
+            --line: #232833;
+            --line-strong: #313847;
+
+            --txt: #e4e7ec;
+            --txt-dim: #8a93a2;
+            --txt-mute: #596170;
+
+            --green: #22c55e;
+            --red: #ef4444;
+            --amber: #f59e0b;
+            --orange: #f97316;
+            --blue: #3b82f6;
+            --cyan: #06b6d4;
+            --teal: #14b8a6;
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, "Cascadia Mono", "Consolas", monospace;
         }
 
-        body.dj-theme {
-            background: radial-gradient(circle at 50% 20%, #1e1b4b 0%, #09090b 80%);
-            min-height: 100vh;
-            color: #f8fafc;
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .dj-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 24px;
-            background: rgba(15, 23, 42, 0.85);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(168, 85, 247, 0.3);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
-        }
-
-        .dj-logo-group {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-        }
-
-        .dj-logo-icon {
-            font-size: 2.2rem;
-            filter: drop-shadow(0 0 10px var(--dj-primary));
-        }
-
-        .dj-title-box h1 {
-            font-size: 1.4rem;
-            font-weight: 900;
-            letter-spacing: 2px;
+        html, body {
             margin: 0;
-            background: linear-gradient(135deg, #c084fc, #38bdf8);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            padding: 0;
+            background: var(--bg-app);
+            color: var(--txt);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            overflow-x: hidden;
         }
 
-        .dj-title-box span {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            letter-spacing: 1.5px;
-            text-transform: uppercase;
-        }
-
-        .nav-back-btn {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid #475569;
-            color: #cbd5e1;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 0.8rem;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .nav-back-btn:hover {
-            border-color: #38bdf8;
-            color: #fff;
-            transform: translateY(-1px);
-        }
-
-        .dj-container {
-            max-width: 1400px;
-            margin: 20px auto;
-            padding: 0 20px 40px;
-            display: grid;
-            grid-template-columns: 340px 1fr 340px;
-            gap: 20px;
-        }
-
-        @media (max-width: 1100px) {
-            .dj-container {
-                grid-template-columns: 1fr;
+        @media (min-width: 1180px) {
+            html, body {
+                height: 100%;
+                overflow: hidden;
             }
         }
 
-        .dj-card {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid rgba(148, 163, 184, 0.15);
-            border-radius: 14px;
-            padding: 18px;
-            backdrop-filter: blur(10px);
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
-            margin-bottom: 20px;
+        button {
+            font-family: inherit;
+            color: inherit;
+            border: none;
+            background: none;
+            padding: 0;
+            cursor: pointer;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
         }
 
-        .card-header {
+        /* --- APP SHELL --- */
+        .app-shell {
+            display: flex;
+            flex-direction: column;
+            min-height: 100dvh;
+        }
+
+        @media (min-width: 1180px) {
+            .app-shell {
+                height: 100dvh;
+            }
+        }
+
+        /* --- TOP BAR --- */
+        .topbar {
+            min-height: 46px;
+            flex-shrink: 0;
+            background: var(--bg-well);
+            border-bottom: 1px solid var(--line);
+            padding: 6px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 14px;
-            padding-bottom: 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            gap: 8px;
+            flex-wrap: wrap;
         }
 
-        .card-title {
-            font-size: 0.85rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            color: #e2e8f0;
-            text-transform: uppercase;
-        }
-
-        /* Trigger Pads Grid */
-        .dj-pads-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 16px;
-            margin-bottom: 20px;
-        }
-
-        .dj-pad {
-            height: 140px;
-            border-radius: 14px;
+        .topbar-left, .topbar-center, .topbar-right {
             display: flex;
-            flex-direction: column;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
-            cursor: pointer;
-            user-select: none;
-            position: relative;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .app-title {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: var(--txt);
+            white-space: nowrap;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            height: 30px;
+            padding: 0 10px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            color: var(--txt-dim);
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            touch-action: manipulation;
+        }
+
+        .back-link:hover {
+            color: var(--txt);
+            background: var(--bg-ctrl-hover);
+        }
+
+        .status-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 30px;
+            padding: 0 9px;
+            background: var(--bg-pane);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--txt-dim);
+            white-space: nowrap;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #475569;
+            flex-shrink: 0;
+        }
+
+        .dot.green { background: var(--green); }
+        .dot.red { background: var(--red); }
+        .dot.amber { background: var(--amber); }
+        .dot.blue { background: var(--blue); }
+
+        .seg-group {
+            display: inline-flex;
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
             overflow: hidden;
-            transition: all 0.1s ease;
-            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-            border: 2px solid transparent;
         }
 
-        .dj-pad:active, .dj-pad.active {
-            transform: scale(0.97);
-            box-shadow: 0 0 30px currentColor;
-        }
-
-        .pad-co2 {
-            background: linear-gradient(135deg, #0284c7, #075985);
-            border-color: #38bdf8;
-            color: #38bdf8;
-        }
-
-        .pad-flame {
-            background: linear-gradient(135deg, #ea580c, #9a3412);
-            border-color: #fb923c;
-            color: #fb923c;
-        }
-
-        .pad-bubbles {
-            background: linear-gradient(135deg, #0d9488, #115e59);
-            border-color: #2dd4bf;
-            color: #2dd4bf;
-        }
-
-        .pad-strobe {
-            background: linear-gradient(135deg, #ca8a04, #854d0e);
-            border-color: #facc15;
-            color: #facc15;
-        }
-
-        .pad-icon {
-            font-size: 2.4rem;
-        }
-
-        .pad-title {
-            font-weight: 900;
-            font-size: 1.15rem;
-            color: #fff;
-            letter-spacing: 1.5px;
-        }
-
-        .pad-sub {
-            font-size: 0.7rem;
-            color: rgba(255, 255, 255, 0.8);
+        .seg-btn {
+            height: 30px;
+            padding: 0 10px;
+            background: var(--bg-ctrl);
+            color: var(--txt-dim);
+            font-size: 11px;
             font-weight: 600;
         }
 
-        /* Stage Lights Buttons Grid */
-        .stage-lighting-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 12px;
-            margin-bottom: 12px;
+        .seg-btn + .seg-btn { border-left: 1px solid var(--line-strong); }
+        .seg-btn:hover { background: var(--bg-ctrl-hover); color: var(--txt); }
+
+        .top-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 30px;
+            padding: 0 11px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
-        .stage-light-btn {
-            background: rgba(30, 41, 59, 0.7);
-            border: 1px solid rgba(168, 85, 247, 0.3);
-            border-radius: 10px;
-            padding: 14px 10px;
+        .top-btn:hover { background: var(--bg-ctrl-hover); }
+        .top-btn.all-on { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+        .top-btn.blackout { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+
+        .hotkey {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--txt-mute);
+            border: 1px solid var(--line-strong);
+            background: var(--bg-well);
+            border-radius: 2px;
+            padding: 0 4px;
+            line-height: 15px;
+        }
+
+        /* Hotkey-Badges auf reinen Touch-Geraeten ausblenden */
+        @media (hover: none) and (pointer: coarse) {
+            .hotkey { display: none; }
+        }
+
+        /* --- MOBILE TAB-LEISTE (NUR < 768px) --- */
+        .mobile-tabs {
+            display: none;
+            background: var(--bg-well);
+            border-bottom: 1px solid var(--line);
+            padding: 6px 8px;
+            gap: 6px;
+            position: sticky;
+            top: 0;
+            z-index: 30;
+        }
+
+        .m-tab-btn {
+            height: 38px;
+            border-radius: 4px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line);
+            color: var(--txt-dim);
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .m-tab-btn.active {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: var(--blue);
+            color: #fff;
+        }
+
+        /* --- MAIN WORKSPACE --- */
+        .workspace {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            background: var(--line);
+            gap: 1px;
+        }
+
+        /* --- LEFT SIDEBAR: SOUND2LIGHT --- */
+        .s2l-sidebar {
+            background: var(--bg-pane);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .pane-bar {
+            height: 36px;
+            flex-shrink: 0;
+            padding: 0 12px;
+            background: #101318;
+            border-bottom: 1px solid var(--line);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            color: #f1f5f9;
-            font-weight: 700;
-            font-size: 0.85rem;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .stage-light-btn:hover {
-            border-color: #c084fc;
-            background: rgba(168, 85, 247, 0.25);
-        }
-
-        .stage-light-btn.active {
-            background: linear-gradient(135deg, #7c3aed, #a855f7);
-            border-color: #d8b4fe;
-            box-shadow: 0 0 20px rgba(168, 85, 247, 0.5);
-        }
-
-        .light-state-pill {
-            font-size: 0.65rem;
-            padding: 3px 8px;
-            border-radius: 999px;
-            background: #1e293b;
-            color: #94a3b8;
-        }
-
-        .stage-light-btn.active .light-state-pill {
-            background: #22c55e;
-            color: #022c22;
-            font-weight: 900;
-        }
-
-        /* Moving Heads Buttons & Sliders */
-        .mh-controls-box {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .mh-slider-row {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            background: rgba(15, 23, 42, 0.6);
-            padding: 10px 14px;
-            border-radius: 8px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .mh-slider-label {
-            font-size: 0.75rem;
-            font-weight: bold;
-            color: #cbd5e1;
-            min-width: 110px;
-        }
-
-        .mh-slider-val {
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            font-weight: bold;
-            color: #38bdf8;
-            min-width: 45px;
-            text-align: right;
-        }
-
-        .lights-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
             gap: 8px;
         }
 
-        .light-prog-btn {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid rgba(168, 85, 247, 0.4);
-            color: #e2e8f0;
-            padding: 10px 4px;
-            border-radius: 8px;
-            font-size: 0.75rem;
+        .pane-name {
+            font-size: 11px;
             font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--txt-dim);
         }
 
-        .light-prog-btn:hover {
-            background: rgba(168, 85, 247, 0.3);
-            border-color: #c084fc;
-        }
-
-        .light-prog-btn.active {
-            background: #a855f7;
-            color: white;
-            box-shadow: 0 0 15px rgba(168, 85, 247, 0.6);
-            border-color: #d8b4fe;
-        }
-
-        /* Color Prog Buttons */
-        .color-prog-btn {
-            background: rgba(30, 41, 59, 0.8);
-            border: 1px solid rgba(56, 189, 248, 0.4);
-            color: #e2e8f0;
-            padding: 10px 4px;
-            border-radius: 8px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
-        }
-
-        .color-prog-btn:hover {
-            background: rgba(56, 189, 248, 0.3);
-            border-color: #7dd3fc;
-        }
-
-        .color-prog-btn.active {
-            background: #0284c7;
-            color: white;
-            box-shadow: 0 0 15px rgba(2, 132, 199, 0.6);
-            border-color: #38bdf8;
-        }
-
-        /* VU & Spectrum Display */
-        .spectrum-bar-wrap {
-            height: 120px;
+        .s2l-body {
+            padding: 12px;
+            overflow-y: auto;
             display: flex;
-            align-items: flex-end;
-            gap: 4px;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .s2l-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 26px;
+            padding: 0 9px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--txt-dim);
+        }
+
+        .s2l-toggle-btn.active {
+            background: rgba(34, 197, 94, 0.14);
+            border-color: var(--green);
+            color: #bbf7d0;
+        }
+
+        /* 2-Channel Audio Meter */
+        .meters {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
             padding: 10px;
-            background: #020617;
-            border-radius: 8px;
-            border: 1px solid #1e293b;
-            margin-bottom: 14px;
+            background: var(--bg-well);
+            border: 1px solid var(--line);
+            border-radius: 3px;
         }
 
-        .spectrum-bar {
-            flex: 1;
-            background: linear-gradient(to top, #22c55e 0%, #eab308 65%, #ef4444 100%);
+        .meter-row {
+            display: grid;
+            grid-template-columns: 48px 1fr 44px;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+
+        .meter-label { color: var(--txt-dim); }
+        .meter-num { text-align: right; color: var(--txt); }
+
+        .meter-track {
+            height: 8px;
+            background: #171b22;
             border-radius: 2px;
-            height: 5%;
-            transition: height 0.08s ease;
+            overflow: hidden;
         }
 
-        /* Toggle Button */
-        .dj-toggle-row {
+        .meter-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.07s linear;
+        }
+
+        .meter-fill.bass { background: var(--blue); }
+        .meter-fill.energy { background: var(--green); }
+
+        .group-caption {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--txt-mute);
+            margin-bottom: 5px;
+        }
+
+        .check-list {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .check-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 10px 12px;
-            background: rgba(30, 41, 59, 0.5);
-            border-radius: 8px;
-            margin-bottom: 8px;
+            min-height: 36px;
+            padding: 8px 10px;
+            background: var(--bg-well);
+            cursor: pointer;
+            user-select: none;
+            font-size: 12px;
+            color: var(--txt);
         }
 
-        .dj-toggle-label {
-            font-size: 0.8rem;
+        .check-item + .check-item { border-top: 1px solid var(--line); }
+        .check-item:hover { background: #151922; }
+
+        .check-item input[type="checkbox"] {
+            accent-color: var(--green);
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        /* --- RIGHT WORKSPACE (STAGE ZONES + BOTTOM EXECUTORS) --- */
+        .desk-main {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: var(--line);
+            gap: 1px;
+        }
+
+        .zones-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 1px;
+            background: var(--line);
+        }
+
+        .zone {
+            background: var(--bg-pane);
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .zone-body {
+            padding: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Controls inside Zones */
+        .action-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-ctrl {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 0 10px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            font-size: 12px;
             font-weight: 600;
-            color: #cbd5e1;
+            color: var(--txt);
+            flex: 1;
+            min-width: 90px;
         }
 
-        .dj-status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            background: #ef4444;
-            display: inline-block;
-            margin-right: 6px;
+        .btn-ctrl:hover { background: var(--bg-ctrl-hover); }
+        .btn-ctrl.active {
+            background: rgba(59, 130, 246, 0.16);
+            border-color: var(--blue);
+            color: #fff;
         }
 
-        .dj-status-dot.active {
-            background: #22c55e;
-            box-shadow: 0 0 10px #22c55e;
+        .fixture-strip {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .fader-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 10px;
+            background: var(--bg-well);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+        }
+
+        .fader-box label {
+            font-size: 11px;
+            color: var(--txt-dim);
+            font-weight: 600;
+            min-width: 46px;
+        }
+
+        .fader-box output {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--txt);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        input[type="range"].fader {
+            -webkit-appearance: none;
+            appearance: none;
+            flex: 1;
+            height: 6px;
+            background: #232936;
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        input[type="range"].fader::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 24px;
+            border-radius: 3px;
+            background: #cbd5e1;
+            border: 1px solid #0a0c0f;
+            cursor: ew-resize;
+        }
+
+        input[type="range"].fader::-moz-range-thumb {
+            width: 16px;
+            height: 24px;
+            border-radius: 3px;
+            background: #cbd5e1;
+            border: 1px solid #0a0c0f;
+            cursor: ew-resize;
+        }
+
+        .bank-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+            gap: 6px;
+        }
+
+        .bank-grid.cols-3 {
+            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        }
+
+        .prog-btn {
+            min-height: 34px;
+            padding: 4px 6px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line);
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--txt-dim);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .prog-btn:hover {
+            background: var(--bg-ctrl-hover);
+            color: var(--txt);
+            border-color: var(--line-strong);
+        }
+
+        .prog-btn.active {
+            background: rgba(59, 130, 246, 0.2);
+            border-color: var(--blue);
+            color: #fff;
+        }
+
+        .empty-msg {
+            grid-column: 1 / -1;
+            padding: 10px;
+            background: var(--bg-well);
+            border: 1px dashed var(--line);
+            border-radius: 3px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--txt-mute);
+            text-align: center;
+        }
+
+        /* --- BOTTOM LIVE EXECUTOR BAR --- */
+        .executor-bar {
+            flex-shrink: 0;
+            background: #101318;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 12px;
+        }
+
+        .exec-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .exec-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .fx-pad {
+            height: 62px;
+            padding: 8px 10px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-bottom: 3px solid var(--pad-accent, #64748b);
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+        }
+
+        .fx-pad:hover { background: var(--bg-ctrl-hover); }
+
+        .fx-pad.active {
+            transform: translateY(1px);
+            background: #232a38;
+            border-color: var(--pad-accent, #fff);
+        }
+
+        .fx-pad-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .fx-pad-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--txt);
+        }
+
+        .fx-pad-state {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--txt-mute);
+        }
+
+        .fx-pad.active .fx-pad-state {
+            color: var(--pad-accent, var(--txt));
+        }
+
+        .pad-co2 { --pad-accent: var(--cyan); }
+        .pad-flame { --pad-accent: var(--orange); }
+        .pad-bubbles { --pad-accent: var(--teal); }
+        .pad-strobe { --pad-accent: var(--amber); }
+
+        .crowd-btn {
+            height: 62px;
+            padding: 8px 10px;
+            background: var(--bg-ctrl);
+            border: 1px solid var(--line-strong);
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .crowd-btn:hover { background: var(--bg-ctrl-hover); }
+        .crowd-btn:active { transform: translateY(1px); }
+        .crowd-btn.active {
+            border-color: var(--blue);
+            background: rgba(59, 130, 246, 0.15);
+        }
+
+        .crowd-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .crowd-sub {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--txt-mute);
+        }
+
+        /* --- TOUCH-OPTIMIERUNG FUER TABLETS & HANDYS --- */
+        @media (pointer: coarse), (max-width: 1179px) {
+            .btn-ctrl, .prog-btn, .top-btn, .seg-btn, .back-link {
+                min-height: 40px;
+            }
+            .check-item {
+                min-height: 42px;
+            }
+            .check-item input[type="checkbox"] {
+                width: 20px;
+                height: 20px;
+            }
+            input[type="range"].fader::-webkit-slider-thumb {
+                width: 24px;
+                height: 28px;
+            }
+            input[type="range"].fader::-moz-range-thumb {
+                width: 24px;
+                height: 28px;
+            }
+        }
+
+        /* --- TABLET LAYOUT (768px bis 1179px) --- */
+        @media (max-width: 1179px) and (min-width: 768px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            .zones-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .zone-wall {
+                grid-column: span 2;
+            }
+            .s2l-body {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 12px;
+            }
+            .s2l-body .meters {
+                grid-column: span 2;
+            }
+            .executor-bar {
+                position: sticky;
+                bottom: 0;
+                z-index: 25;
+                border-top: 1px solid var(--line-strong);
+                grid-template-columns: 1fr 1fr;
+            }
+            .exec-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .fx-pad, .crowd-btn {
+                height: 64px;
+            }
+        }
+
+        /* --- SMARTPHONE LAYOUT (< 768px): DAUMEN-TABS --- */
+        @media (max-width: 767px) {
+            .topbar {
+                padding: 8px 10px;
+            }
+            .app-title {
+                display: none;
+            }
+            .topbar-center {
+                order: 3;
+                width: 100%;
+                justify-content: space-between;
+            }
+            .topbar-right {
+                margin-left: auto;
+            }
+            .mobile-tabs {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .workspace {
+                grid-template-columns: 1fr;
+                background: var(--bg-app);
+            }
+            .zones-grid {
+                grid-template-columns: 1fr;
+            }
+
+            /* Standardmaessig auf Handy Tabs ein/ausblenden */
+            .s2l-sidebar,
+            .zone-mh,
+            .zone-stage,
+            .zone-wall,
+            .executor-bar {
+                display: none;
+            }
+
+            body[data-tab="live"] .executor-bar {
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 16px;
+                padding: 12px 10px calc(20px + env(safe-area-inset-bottom));
+            }
+            body[data-tab="live"] .exec-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            body[data-tab="live"] .fx-pad,
+            body[data-tab="live"] .crowd-btn {
+                height: 82px;
+                padding: 10px 12px;
+            }
+
+            body[data-tab="mh"] .zone-mh { display: flex; }
+            body[data-tab="stage"] .zone-stage,
+            body[data-tab="stage"] .zone-wall { display: flex; }
+            body[data-tab="s2l"] .s2l-sidebar { display: flex; }
         }
     </style>
 </head>
-<body class="dj-theme">
+<body data-tab="live">
+<div class="app-shell">
 
-    <header class="dj-header">
-        <div class="dj-logo-group">
-            <span class="dj-logo-icon">🎧</span>
-            <div class="dj-title-box">
-                <h1>BEYOND BEATS</h1>
-                <span>Festival Stage Live Performance Console</span>
+    <!-- TOP LEISTE -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <a href="index.html" class="back-link">&larr; Fahrpult</a>
+            <span class="app-title">Beyond Beats // Stage Control</span>
+        </div>
+
+        <div class="topbar-center">
+            <div class="status-item">
+                <span class="dot" id="connDot"></span>
+                <span id="connText">Verbinde...</span>
+            </div>
+            <div class="status-item">
+                <span class="dot" id="opDot"></span>
+                <span id="opText">Pult...</span>
+            </div>
+            <div class="seg-group" title="Ingame Tageszeit">
+                <button class="seg-btn" onclick="sendCmd({ setWorldTime: 14.0 })">Tag</button>
+                <button class="seg-btn" onclick="sendCmd({ setWorldTime: 23.0 })">Nacht</button>
             </div>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 14px;">
-            <div id="operatorBadge" class="mode-badge ready" style="padding: 6px 14px; font-weight: bold; border-radius: 6px;">
-                <span class="dj-status-dot" id="opDot"></span>
-                <span id="opText">PRÜFE STEUERPULT...</span>
-            </div>
-            <a href="index.html" class="nav-back-btn">
-                <span>🎡 ZUR FAHRPULT-ANSICHT</span>
-            </a>
+        <div class="topbar-right">
+            <button class="top-btn all-on" onclick="setAllLights(true)">
+                <span class="dot green"></span>
+                <span>Alle AN</span>
+            </button>
+            <button class="top-btn blackout" onclick="setAllLights(false)">
+                <span class="dot red"></span>
+                <span>Blackout</span>
+                <span class="hotkey">B</span>
+            </button>
         </div>
     </header>
 
-    <div class="dj-container">
+    <!-- HANDY-TABS (automatisch nur auf Smartphone sichtbar) -->
+    <nav class="mobile-tabs" aria-label="Bereiche">
+        <button class="m-tab-btn active" data-target="live" onclick="setMobileTab('live', this)">Live FX</button>
+        <button class="m-tab-btn" data-target="mh" onclick="setMobileTab('mh', this)">Heads</button>
+        <button class="m-tab-btn" data-target="stage" onclick="setMobileTab('stage', this)">Buehne</button>
+        <button class="m-tab-btn" data-target="s2l" onclick="setMobileTab('s2l', this)">S2L</button>
+    </nav>
 
-        <!-- LINKE SPALTE: SOUND2LIGHT & AUDIO ANALYSE -->
-        <div>
-            <div class="dj-card">
-                <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
-                    <span class="card-title" style="color: #c084fc;">🎵 SOUND2LIGHT ENGINE</span>
-                    <button id="btnMasterS2L" class="pult-btn toggle-btn" style="margin: 0; padding: 6px 14px; font-weight: 900; font-size: 0.8rem; background: #374151; border: 2px solid #6b7280; border-radius: 6px; cursor: pointer;" onclick="toggleMasterS2L()">
-                        <span class="btn-text" id="txtMasterS2L" style="color: #fff;">🔴 S2L: AUS</span>
-                    </button>
+    <!-- HAUPTBEREICH -->
+    <div class="workspace">
+
+        <!-- LINKS: SOUND2LIGHT -->
+        <aside class="s2l-sidebar">
+            <div class="pane-bar">
+                <span class="pane-name">Sound2Light</span>
+                <button id="btnMasterS2L" class="s2l-toggle-btn" onclick="toggleMasterS2L()">
+                    <span class="dot red" id="ledMasterS2L"></span>
+                    <span id="txtMasterS2L">AUS</span>
+                    <span class="hotkey">S</span>
+                </button>
+            </div>
+
+            <div class="s2l-body">
+                <div class="meters">
+                    <div class="meter-row">
+                        <span class="meter-label">Bass</span>
+                        <div class="meter-track"><div class="meter-fill bass" id="barBass"></div></div>
+                        <span class="meter-num" id="valLiveBass">0.000</span>
+                    </div>
+                    <div class="meter-row">
+                        <span class="meter-label">Energy</span>
+                        <div class="meter-track"><div class="meter-fill energy" id="barEnergy"></div></div>
+                        <span class="meter-num" id="valLiveEnergy">0.000</span>
+                    </div>
                 </div>
 
-                <!-- Echte Audio Pegel Anzeige aus Unity Spectrum -->
-                <div class="spectrum-bar-wrap" id="spectrumContainer">
-                    <div class="spectrum-bar" id="barBass"></div>
-                    <div class="spectrum-bar" id="barEnergy"></div>
-                    <div class="spectrum-bar" id="bar3"></div>
-                    <div class="spectrum-bar" id="bar4"></div>
-                    <div class="spectrum-bar" id="bar5"></div>
-                    <div class="spectrum-bar" id="bar6"></div>
-                    <div class="spectrum-bar" id="bar7"></div>
-                    <div class="spectrum-bar" id="bar8"></div>
+                <div>
+                    <div class="group-caption">Effekte im Beat</div>
+                    <div class="check-list">
+                        <label class="check-item">
+                            <span>Auto-Strobo</span>
+                            <input type="checkbox" id="chkS2lStrobo" checked onchange="updateS2L('s2lStrobo', this.checked)">
+                        </label>
+                        <label class="check-item">
+                            <span>Pyro Flammen</span>
+                            <input type="checkbox" id="chkS2lFlame" checked onchange="updateS2L('s2lFlame', this.checked)">
+                        </label>
+                        <label class="check-item">
+                            <span>CO2 Jets</span>
+                            <input type="checkbox" id="chkS2lFog" checked onchange="updateS2L('s2lFog', this.checked)">
+                        </label>
+                        <label class="check-item">
+                            <span>Seifenblasen</span>
+                            <input type="checkbox" id="chkS2lBubble" checked onchange="updateS2L('s2lBubble', this.checked)">
+                        </label>
+                        <label class="check-item">
+                            <span>Moving Heads</span>
+                            <input type="checkbox" id="chkS2lLED" checked onchange="updateS2L('s2lLED', this.checked)">
+                        </label>
+                    </div>
                 </div>
 
-                <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #94a3b8; margin-bottom: 12px; font-family: var(--font-mono);">
-                    <span>BASS: <strong id="valLiveBass" style="color:#38bdf8;">0.00</strong></span>
-                    <span>ENERGY: <strong id="valLiveEnergy" style="color:#22c55e;">0.00</strong></span>
-                </div>
-
-                <div style="margin-top: 14px;">
-                    <div class="dj-toggle-row" style="background: rgba(234, 179, 8, 0.2); border: 1px solid rgba(250, 204, 21, 0.5); border-radius: 8px;">
-                        <span class="dj-toggle-label" style="color: #fde047; font-weight: bold;">⚡ AUTOMATISCHES STROBO (BEAT)</span>
-                        <input type="checkbox" id="chkS2lStrobo" checked style="width: 20px; height: 20px; cursor: pointer;" onchange="updateS2L('s2lStrobo', this.checked)">
-                    </div>
-                    <div class="dj-toggle-row">
-                        <span class="dj-toggle-label">🔥 S2L PYRO FLAMMEN</span>
-                        <input type="checkbox" id="chkS2lFlame" checked onchange="updateS2L('s2lFlame', this.checked)">
-                    </div>
-                    <div class="dj-toggle-row">
-                        <span class="dj-toggle-label">💨 S2L CO2 JETS</span>
-                        <input type="checkbox" id="chkS2lFog" checked onchange="updateS2L('s2lFog', this.checked)">
-                    </div>
-                    <div class="dj-toggle-row">
-                        <span class="dj-toggle-label">🫧 S2L SEIFENBLASEN</span>
-                        <input type="checkbox" id="chkS2lBubble" checked onchange="updateS2L('s2lBubble', this.checked)">
-                    </div>
-                    <div class="dj-toggle-row">
-                        <span class="dj-toggle-label">💡 S2L MOVING HEADS</span>
-                        <input type="checkbox" id="chkS2lLED" checked onchange="updateS2L('s2lLED', this.checked)">
-                    </div>
-                    <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1);">
-                        <div style="font-size: 0.75rem; font-weight: bold; color: #c084fc; margin-bottom: 8px;">BÜHNEN-S2L EINZELSCHALTER:</div>
-                        <div class="dj-toggle-row">
-                            <span class="dj-toggle-label">🗼 TOWER LIGHTS IM BEAT</span>
+                <div>
+                    <div class="group-caption">Buehnen-Kanaele im Beat</div>
+                    <div class="check-list">
+                        <label class="check-item">
+                            <span>Tower Lights</span>
                             <input type="checkbox" id="chkS2lTowerLights" checked onchange="updateS2L('s2lTowerLights', this.checked)">
-                        </div>
-                        <div class="dj-toggle-row">
-                            <span class="dj-toggle-label">🔆 UPPER LIGHTS IM BEAT</span>
+                        </label>
+                        <label class="check-item">
+                            <span>Upper Lights</span>
                             <input type="checkbox" id="chkS2lUpperLights" checked onchange="updateS2L('s2lUpperLights', this.checked)">
-                        </div>
-                        <div class="dj-toggle-row">
-                            <span class="dj-toggle-label">🏮 IN-LIGHTS IM BEAT</span>
+                        </label>
+                        <label class="check-item">
+                            <span>In-Lights</span>
                             <input type="checkbox" id="chkS2lInLights" checked onchange="updateS2L('s2lInLights', this.checked)">
-                        </div>
-                        <div class="dj-toggle-row">
-                            <span class="dj-toggle-label">📺 LED LEINWAND IM BEAT</span>
+                        </label>
+                        <label class="check-item">
+                            <span>LED Videowall</span>
                             <input type="checkbox" id="chkS2lLedWall" checked onchange="updateS2L('s2lLedWall', this.checked)">
-                        </div>
-                        <div class="dj-toggle-row">
-                            <span class="dj-toggle-label">✨ LAUFLICHTER (TEXTUR) IM BEAT</span>
+                        </label>
+                        <label class="check-item">
+                            <span>Lauflichter (Textur)</span>
                             <input type="checkbox" id="chkS2lTexAnim" checked onchange="updateS2L('s2lTexAnim', this.checked)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RECHTS: 3 BUEHNEN-ZONEN + UNTERE LIVE-LEISTE -->
+        <div class="desk-main">
+
+            <div class="zones-grid">
+
+                <!-- ZONE 1: MOVING HEADS -->
+                <section class="zone zone-mh">
+                    <div class="pane-bar">
+                        <span class="pane-name">Moving Heads</span>
+                    </div>
+                    <div class="zone-body">
+                        <div class="action-row">
+                            <button class="btn-ctrl" onclick="sendCmd({ setMHOn: true })">Beam AN</button>
+                            <button class="btn-ctrl" onclick="sendCmd({ setMHLightSync: true })">Light-Sync</button>
+                        </div>
+
+                        <div class="fader-box">
+                            <label for="rangeMhSpeed">Speed</label>
+                            <input type="range" class="fader" id="rangeMhSpeed" min="1" max="100" value="50" oninput="setMhSpeed(this.value)">
+                            <output id="valMhSpeed">50%</output>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">Bewegung</div>
+                            <div class="bank-grid" id="mhButtonsContainer">
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 0 })">Prog 1</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 1 })">Prog 2</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 2 })">Prog 3</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 3 })">Prog 4</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 4 })">Prog 5</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 5 })">Prog 6</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 6 })">Prog 7</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHProg: 7 })">Prog 8</button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">Farben</div>
+                            <div class="bank-grid" id="mhColorButtonsContainer">
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 0 })">Weiss</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 1 })">Rot</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 2 })">Gruen</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 3 })">Blau</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 4 })">Gelb</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 5 })">Magenta</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 6 })">Cyan</button>
+                                <button class="prog-btn" onclick="sendCmd({ setMHLightProg: 7 })">Multi</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ZONE 2: BUEHNE, SPOTS & CHASER -->
+                <section class="zone zone-stage">
+                    <div class="pane-bar">
+                        <span class="pane-name">Buehne, Spots &amp; LEDs</span>
+                    </div>
+                    <div class="zone-body">
+                        <div class="fixture-strip">
+                            <button class="btn-ctrl" id="btnTowerLights" onclick="toggleStageLight('stageTowerLights')">
+                                <span class="dot"></span><span>Tower</span>
+                            </button>
+                            <button class="btn-ctrl" id="btnUpperLights" onclick="toggleStageLight('stageUpperLights')">
+                                <span class="dot"></span><span>Upper</span>
+                            </button>
+                            <button class="btn-ctrl" id="btnInLights" onclick="toggleStageLight('stageInLights')">
+                                <span class="dot"></span><span>In-Lights</span>
+                            </button>
+                            <button class="btn-ctrl" id="btnTexAnim" onclick="toggleStageLight('stageTexAnim')">
+                                <span class="dot"></span><span>Chaser</span>
+                            </button>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">Spots / Scheinwerfer</div>
+                            <div class="bank-grid" id="ledProgramsContainer">
+                                <div class="empty-msg">Warte auf Telemetrie...</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">LED Farben</div>
+                            <div class="bank-grid" id="ledColorProgContainer">
+                                <div class="empty-msg">Warte auf Telemetrie...</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">Lauflicht-Muster</div>
+                            <div class="bank-grid" id="chaserProgContainer">
+                                <div class="empty-msg">Warte auf Telemetrie...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ZONE 3: LED VIDEOWALL -->
+                <section class="zone zone-wall">
+                    <div class="pane-bar">
+                        <span class="pane-name">LED Videowall</span>
+                    </div>
+                    <div class="zone-body">
+                        <div class="action-row">
+                            <button class="btn-ctrl" id="btnWallTogglePower" onclick="toggleStageLight('stageLedWall')">
+                                <span class="dot"></span><span>Videowall AN / AUS</span>
+                            </button>
+                        </div>
+
+                        <div class="fader-box">
+                            <label for="wallSpeedSlider">Speed</label>
+                            <input type="range" class="fader" id="wallSpeedSlider" min="0.1" max="5.0" step="0.1" value="1.0" oninput="setWallSpeed(this.value)">
+                            <output id="wallSpeedVal">1.0x</output>
+                        </div>
+
+                        <div>
+                            <div class="group-caption">Grafik-Programme</div>
+                            <div class="bank-grid cols-3" id="ledWallProgContainer">
+                                <div class="empty-msg">Warte auf Telemetrie...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- UNTEN: LIVE FX PADS + CROWD -->
+            <footer class="executor-bar">
+                <div class="exec-group">
+                    <div class="group-caption" style="margin:0;">Live FX (gedrueckt halten)</div>
+                    <div class="exec-row">
+                        <div class="fx-pad pad-co2" id="padCo2" data-pad="stageCo2">
+                            <div class="fx-pad-head">
+                                <span class="dot" id="ledCo2"></span>
+                                <span class="hotkey">1</span>
+                            </div>
+                            <div>
+                                <div class="fx-pad-name">CO2 Jet</div>
+                                <div class="fx-pad-state" id="subCo2">Bereit</div>
+                            </div>
+                        </div>
+
+                        <div class="fx-pad pad-flame" id="padFlame" data-pad="stageFlame">
+                            <div class="fx-pad-head">
+                                <span class="dot" id="ledFlame"></span>
+                                <span class="hotkey">2</span>
+                            </div>
+                            <div>
+                                <div class="fx-pad-name">Pyro</div>
+                                <div class="fx-pad-state" id="subFlame">Bereit</div>
+                            </div>
+                        </div>
+
+                        <div class="fx-pad pad-bubbles" id="padBubbles" data-pad="stageBubbles">
+                            <div class="fx-pad-head">
+                                <span class="dot" id="ledBubbles"></span>
+                                <span class="hotkey">3</span>
+                            </div>
+                            <div>
+                                <div class="fx-pad-name">Bubbles</div>
+                                <div class="fx-pad-state" id="subBubbles">Bereit</div>
+                            </div>
+                        </div>
+
+                        <div class="fx-pad pad-strobe" id="padStrobe" data-pad="stageStrobo">
+                            <div class="fx-pad-head">
+                                <span class="dot" id="ledStrobe"></span>
+                                <span class="hotkey">4</span>
+                            </div>
+                            <div>
+                                <div class="fx-pad-name">Strobe</div>
+                                <div class="fx-pad-state" id="subStrobe">Bereit</div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
+
+                <div class="exec-group">
+                    <div class="group-caption" style="margin:0;">Moving Heads &amp; Spots (DMX)</div>
+                    <div class="exec-row">
+                        <button class="crowd-btn" onclick="sendCmd({ setMHOn: false })">
+                            <div class="crowd-top">
+                                <span>MH Beam AUS</span>
+                                <span class="dot red"></span>
+                            </div>
+                            <span class="crowd-sub">Beams aus</span>
+                        </button>
+
+                        <button class="crowd-btn" onclick="sendCmd({ setMHIntensity: 1.0 })">
+                            <div class="crowd-top">
+                                <span>MH 100%</span>
+                                <span class="dot blue"></span>
+                            </div>
+                            <span class="crowd-sub">Volle Helligkeit</span>
+                        </button>
+
+                        <button class="crowd-btn" onclick="sendCmd({ setMHIntensity: 0.35 })">
+                            <div class="crowd-top">
+                                <span>MH 35%</span>
+                                <span class="dot amber"></span>
+                            </div>
+                            <span class="crowd-sub">Gedimmt</span>
+                        </button>
+
+                        <button class="crowd-btn" onclick="sendCmd({ setSpotsOn: true })">
+                            <div class="crowd-top">
+                                <span>Spots AN</span>
+                                <span class="dot green"></span>
+                            </div>
+                            <span class="crowd-sub">Sky-Spots</span>
+                        </button>
+                    </div>
+                </div>
+            </footer>
+
         </div>
-
-        <!-- MITTLERE SPALTE: BÜHNEN-LICHTGRUPPEN & LIVE FX PERFORMANCE PADS -->
-        <div>
-            <!-- BÜHNEN-LICHTGRUPPEN & LED-WALL -->
-            <div class="dj-card">
-                <div class="card-header">
-                    <span class="card-title">💡 BÜHNEN-LICHTGRUPPEN & LED-WALL</span>
-                    <span style="font-size: 0.75rem; color: #c084fc; font-weight: bold;">STAGE LIGHTING</span>
-                </div>
-                
-                <div class="stage-lighting-grid">
-                    <!-- Tower Lights -->
-                    <button class="stage-light-btn" id="btnTowerLights" onclick="toggleStageLight('stageTowerLights', this)">
-                        <span>🗼 TOWER LIGHTS</span>
-                        <span class="light-state-pill">TOGGLE</span>
-                    </button>
-
-                    <!-- Upper Lights (Traverse) -->
-                    <button class="stage-light-btn" id="btnUpperLights" onclick="toggleStageLight('stageUpperLights', this)">
-                        <span>🔆 UPPER LIGHTS</span>
-                        <span class="light-state-pill">TOGGLE</span>
-                    </button>
-
-                    <!-- In Lights (Bühne Innen) -->
-                    <button class="stage-light-btn" id="btnInLights" onclick="toggleStageLight('stageInLights', this)">
-                        <span>🏮 IN-LIGHTS (INNEN)</span>
-                        <span class="light-state-pill">TOGGLE</span>
-                    </button>
-
-                    <!-- LED Wall Controller & Display -->
-                    <button class="stage-light-btn" id="btnLedWall" onclick="toggleStageLight('stageLedWall', this)">
-                        <span>📺 LED VIDEOWALL</span>
-                        <span class="light-state-pill">TOGGLE</span>
-                    </button>
-
-                    <!-- Texture Animation Controller -->
-                    <button class="stage-light-btn" id="btnTexAnim" style="grid-column: span 2;" onclick="toggleStageLight('stageTexAnim', this)">
-                        <span>✨ TEXTURE ANIMATION (CHASER)</span>
-                        <span class="light-state-pill">TOGGLE</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- LIVE FX PERFORMANCE PADS -->
-            <div class="dj-pads-grid">
-                <!-- CO2 Blaster -->
-                <div class="dj-pad pad-co2" id="padCo2"
-                     onmousedown="triggerPad('stageCo2', true)" onmouseup="triggerPad('stageCo2', false)"
-                     ontouchstart="triggerPad('stageCo2', true)" ontouchend="triggerPad('stageCo2', false)">
-                    <span class="pad-icon">💨</span>
-                    <span class="pad-title">CO2 BLASTER</span>
-                    <span class="pad-sub" id="subCo2">GEDRÜCKT HALTEN FÜR JET</span>
-                </div>
-
-                <!-- Pyro Flame -->
-                <div class="dj-pad pad-flame" id="padFlame"
-                     onmousedown="triggerPad('stageFlame', true)" onmouseup="triggerPad('stageFlame', false)"
-                     ontouchstart="triggerPad('stageFlame', true)" ontouchend="triggerPad('stageFlame', false)">
-                    <span class="pad-icon">🔥</span>
-                    <span class="pad-title">PYRO FLAMMEN</span>
-                    <span class="pad-sub" id="subFlame">GEDRÜCKT HALTEN FÜR FEUER</span>
-                </div>
-
-                <!-- Bubbles -->
-                <div class="dj-pad pad-bubbles" id="padBubbles"
-                     onmousedown="triggerPad('stageBubbles', true)" onmouseup="triggerPad('stageBubbles', false)"
-                     ontouchstart="triggerPad('stageBubbles', true)" ontouchend="triggerPad('stageBubbles', false)">
-                    <span class="pad-icon">🫧</span>
-                    <span class="pad-title">BUBBLE CANNON</span>
-                    <span class="pad-sub" id="subBubbles">SEIFENBLASEN JET</span>
-                </div>
-
-                <!-- Strobe Blinder -->
-                <div class="dj-pad pad-strobe" id="padStrobe"
-                     onmousedown="triggerPad('stageStrobo', true)" onmouseup="triggerPad('stageStrobo', false)"
-                     ontouchstart="triggerPad('stageStrobo', true)" ontouchend="triggerPad('stageStrobo', false)">
-                    <span class="pad-icon">⚡</span>
-                    <span class="pad-title">STAGE STROBO</span>
-                    <span class="pad-sub" id="subStrobo">BLINDER FLASH EFFEKT</span>
-                </div>
-            </div>
-
-            <!-- MOVING HEADS: BEWEGUNG, FARBE & GESCHWINDIGKEIT -->
-            <!-- 1. BÜHNEN SCHEINWERFER / SPOTS FARBPROGRAMME -->
-            <div class="dj-card">
-                <div class="card-header">
-                    <span class="card-title">💡 SCHEINWERFER / SPOTS FARBPROGRAMME</span>
-                    <span style="font-size: 0.75rem; color: #38bdf8; font-weight: bold;">LIGHTS CONTROLLER</span>
-                </div>
-                <div style="font-size: 0.75rem; font-weight: bold; color: #94a3b8; margin-bottom: 8px;">AKTIVES SCHEINWERFER-PROGRAMM:</div>
-                <div class="lights-grid" id="ledProgramsContainer">
-                    <!-- Dynamisch befüllt durch ledProgNames -->
-                </div>
-            </div>
-
-            <!-- 2. ECHTE LEDS FARBPROGRAMME & CHASER (TEXTURE ANIMATION) -->
-            <div class="dj-card" style="border: 1px solid rgba(56, 189, 248, 0.4);">
-                <div class="card-header">
-                    <span class="card-title">🌈 LED'S FARBEN & LAUFLICHTER</span>
-                    <span style="font-size: 0.75rem; color: #38bdf8; font-weight: bold;">TEXTURE & LED CHASER</span>
-                </div>
-                <div style="font-size: 0.75rem; font-weight: bold; color: #38bdf8; margin-bottom: 8px;">🎨 LED FARBPROGRAMM:</div>
-                <div class="lights-grid" id="ledColorProgContainer">
-                    <div style="color: #64748b; font-size: 0.8rem; padding: 10px;">Lade LED Farbprogramme...</div>
-                </div>
-                <div style="font-size: 0.75rem; font-weight: bold; color: #a855f7; margin-top: 14px; margin-bottom: 8px;">⚡ LED LAUFLICHT-MUSTER (CHASER):</div>
-                <div class="lights-grid" id="chaserProgContainer">
-                    <div style="color: #64748b; font-size: 0.8rem; padding: 10px;">Lade Chaser Muster...</div>
-                </div>
-            </div>
-
-            <!-- 3. LED VIDEOWALL CONTROLLER (LEINWAND) -->
-            <div class="dj-card" style="border: 1px solid rgba(168, 85, 247, 0.4);">
-                <div class="card-header">
-                    <span class="card-title">📺 LED LEINWAND / VIDEOWALL</span>
-                    <span style="font-size: 0.75rem; color: #c084fc; font-weight: bold;">WALL DISPLAY CONTROLLER</span>
-                </div>
-                <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 12px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px;">
-                    <button class="stage-light-btn" id="btnWallTogglePower" style="margin: 0; min-width: 140px;" onclick="toggleStageLight('stageLedWall', this)">
-                        <span>AN / AUS</span>
-                    </button>
-                    <div style="flex: 1; display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 0.8rem; color: #94a3b8; font-weight: bold;">SPEED:</span>
-                        <input type="range" id="wallSpeedSlider" min="0.1" max="4.0" step="0.1" value="1.0" style="flex: 1;" oninput="sendCmd({ setLedWallSpeed: parseFloat(this.value) })">
-                        <span id="wallSpeedVal" style="font-size: 0.85rem; color: #38bdf8; font-weight: bold; min-width: 40px;">1.0x</span>
-                    </div>
-                </div>
-                <div style="font-size: 0.75rem; font-weight: bold; color: #c084fc; margin-bottom: 8px;">🎬 VIDEOWALL GRAFIK-PROGRAMM:</div>
-                <div class="lights-grid" id="ledWallProgContainer">
-                    <div style="color: #64748b; font-size: 0.8rem; padding: 10px;">Lade Video Programme...</div>
-                </div>
-            </div>
-
-            <div class="dj-card">
-                <div class="card-header">
-                    <span class="card-title">💡 MOVING HEADS MASTER CONTROL</span>
-                    <span style="font-size: 0.75rem; color: #a855f7; font-weight: bold;">BEWEGUNG & FARBE</span>
-                </div>
-
-                <div class="mh-controls-box">
-                    <!-- Geschwindigkeits-Regler -->
-                    <div class="mh-slider-row">
-                        <span class="mh-slider-label">⚡ GESCHWINDIGKEIT</span>
-                        <input type="range" min="1" max="100" value="50" style="flex:1;" id="rangeMhSpeed" oninput="setMhSpeed(this.value)">
-                        <span class="mh-slider-val" id="valMhSpeed">50%</span>
-                    </div>
-
-                    <!-- Bewegungsprogramme (Moving Head Progs) -->
-                    <div>
-                        <div style="font-size: 0.75rem; font-weight: bold; color: #94a3b8; margin-bottom: 6px;">BEWEGUNGSMUSTER (PROGRAMM)</div>
-                        <div class="lights-grid" id="mhButtonsContainer">
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 0 })">PROG 1</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 1 })">PROG 2</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 2 })">PROG 3</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 3 })">PROG 4</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 4 })">PROG 5</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 5 })">PROG 6</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 6 })">PROG 7</button>
-                            <button class="light-prog-btn" onclick="sendCmd({ mhProg: 7 })">PROG 8</button>
-                        </div>
-                    </div>
-
-                    <!-- Farbprogramme (Color Progs) -->
-                    <div>
-                        <div style="font-size: 0.75rem; font-weight: bold; color: #94a3b8; margin-bottom: 6px;">LICHTFARBEN (COLOR PROG)</div>
-                        <div class="lights-grid" id="mhColorButtonsContainer">
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 0 })">WEISS</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 1 })">ROT</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 2 })">BLAU</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 3 })">GRÜN</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 4 })">GELB</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 5 })">MAGENTA</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 6 })">CYAN</button>
-                            <button class="color-prog-btn" onclick="sendCmd({ mhColorProg: 7 })">MULTI</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- RECHTE SPALTE: ECHTE BESUCHER-INTERAKTIONEN (Peep_Interaction_Controller) -->
-        <div>
-            <div class="dj-card">
-                <div class="card-header">
-                    <span class="card-title">👥 CROWD & INTERAKTION</span>
-                    <span style="font-size: 0.75rem; color: #38bdf8;">PEEP CONTROLLER</span>
-                </div>
-
-                <div style="display: flex; flex-direction: column; gap: 12px;">
-                    <button class="reko-btn" id="btnPeepHands" style="height: 70px; background: #3b82f6; border: 2px solid #60a5fa; border-radius: 10px; font-weight: bold; color: white;" onclick="sendCmd({ peepHandsUp: true })">
-                        🙌 HANDS UP (HÄNDE HOCH!)
-                    </button>
-                    <button class="reko-btn" id="btnPeepClap" style="height: 70px; background: #10b981; border: 2px solid #34d399; border-radius: 10px; font-weight: bold; color: white;" onclick="sendCmd({ peepClap: true })">
-                        👏 APPLAUS & JUBELN
-                    </button>
-                    <button class="reko-btn" id="btnPeepScream" style="height: 70px; background: #ec4899; border: 2px solid #f472b6; border-radius: 10px; font-weight: bold; color: white;" onclick="sendCmd({ peepScream: true })">
-                        🎉 JUBEL-SCHREI
-                    </button>
-                    <button class="reko-btn" style="height: 60px; background: #64748b; border: 1px solid #94a3b8; border-radius: 10px; font-weight: bold; color: white;" onclick="sendCmd({ peepHandsUp: false, peepClap: false })">
-                        ⏹️ CROWD RESET (NORMAL)
-                    </button>
-                </div>
-
-                <!-- ECHTE Weltzeit & Wetter Steuerung im Spiel -->
-                <div style="margin-top: 24px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.1);">
-                    <div style="font-size: 0.8rem; font-weight: bold; color: #94a3b8; margin-bottom: 8px;">INGAME ZEIT & WETTER</div>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                        <button class="pult-btn btn-tiny" onclick="sendCmd({ setWorldTime: 23.0 })">🌙 NACHT (23:00)</button>
-                        <button class="pult-btn btn-tiny" onclick="sendCmd({ setWorldTime: 14.0 })">☀️ TAG (14:00)</button>
-                    </div>
-                </div>
-            </div>
-        </div>
-
     </div>
+</div>
 
-    <script>
-        const lightStates = {
-            stageTowerLights: false,
-            stageUpperLights: false,
-            stageInLights: false,
-            stageLedWall: false,
-            stageTexAnim: false
+<script>
+    const lightStates = {
+        stageTowerLights: false,
+        stageUpperLights: false,
+        stageInLights: false,
+        stageLedWall: false,
+        stageTexAnim: false
+    };
+
+    const activePads = new Set();
+    let masterS2LState = false;
+    let isPolling = false;
+
+    function setMobileTab(tab, btnEl) {
+        document.body.setAttribute('data-tab', tab);
+        document.querySelectorAll('.m-tab-btn').forEach(b => b.classList.remove('active'));
+        if (btnEl) btnEl.classList.add('active');
+    }
+
+    function sendCmd(cmd) {
+        fetch('/api/command', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cmd)
+        }).catch(err => console.error(err));
+    }
+
+    function toggleMasterS2L() {
+        masterS2LState = !masterS2LState;
+        sendCmd({ setS2LLight: masterS2LState });
+        renderMasterS2L(masterS2LState);
+    }
+
+    function renderMasterS2L(isActive) {
+        const btn = document.getElementById('btnMasterS2L');
+        const led = document.getElementById('ledMasterS2L');
+        const txt = document.getElementById('txtMasterS2L');
+        if (!btn || !led || !txt) return;
+
+        btn.classList.toggle('active', isActive);
+        led.className = 'dot ' + (isActive ? 'green' : 'red');
+        txt.textContent = isActive ? 'AKTIV' : 'AUS';
+    }
+
+    function setMhSpeed(val) {
+        document.getElementById('valMhSpeed').textContent = val + '%';
+        sendCmd({ setMHSpeed: val / 100 });
+    }
+
+    function setWallSpeed(val) {
+        const num = parseFloat(val);
+        document.getElementById('wallSpeedVal').textContent = num.toFixed(1) + 'x';
+        sendCmd({ setLedWallSpeed: num });
+    }
+
+    function syncStageLightButtons() {
+        const map = {
+            stageTowerLights: 'btnTowerLights',
+            stageUpperLights: 'btnUpperLights',
+            stageInLights: 'btnInLights',
+            stageLedWall: 'btnWallTogglePower',
+            stageTexAnim: 'btnTexAnim'
         };
 
-        function sendCmd(cmd) {
-            fetch('/api/command', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(cmd)
-            }).catch(err => console.error(err));
+        Object.entries(map).forEach(([key, id]) => {
+            const btn = document.getElementById(id);
+            if (!btn) return;
+            const on = !!lightStates[key];
+            btn.classList.toggle('active', on);
+            const dot = btn.querySelector('.dot');
+            if (dot) dot.className = 'dot' + (on ? ' blue' : '');
+        });
+    }
+
+    function toggleStageLight(name) {
+        lightStates[name] = !lightStates[name];
+        syncStageLightButtons();
+        sendCmd({ [name]: lightStates[name] });
+    }
+
+    function setAllLights(state) {
+        sendCmd({ setAllLightsOn: state });
+        Object.keys(lightStates).forEach(k => { lightStates[k] = state; });
+        syncStageLightButtons();
+    }
+
+    function triggerPad(action, state) {
+        if (state && activePads.has(action)) return;
+        if (!state && !activePads.has(action)) return;
+
+        if (state) activePads.add(action);
+        else activePads.delete(action);
+
+        const cmd = { [action]: state };
+        if (action === 'stageCo2') cmd.setFog = state;
+        if (action === 'stageFlame') cmd.setFlame = state;
+        if (action === 'stageBubbles') cmd.setBubbles = state;
+        if (action === 'stageStrobo') cmd.setStrobo = state;
+        sendCmd(cmd);
+    }
+
+    function releaseAllPads() {
+        Array.from(activePads).forEach(action => triggerPad(action, false));
+    }
+
+    document.querySelectorAll('.fx-pad[data-pad]').forEach(pad => {
+        const action = pad.getAttribute('data-pad');
+        pad.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (pad.setPointerCapture && e.pointerId !== undefined) {
+                try { pad.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            triggerPad(action, true);
+        });
+        pad.addEventListener('pointerup', () => triggerPad(action, false));
+        pad.addEventListener('pointercancel', () => triggerPad(action, false));
+        pad.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
+
+    window.addEventListener('blur', releaseAllPads);
+    window.addEventListener('pointerup', releaseAllPads);
+    window.addEventListener('pointercancel', releaseAllPads);
+
+    const keyPadMap = { '1': 'stageCo2', '2': 'stageFlame', '3': 'stageBubbles', '4': 'stageStrobo' };
+
+    window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+        const k = e.key.toLowerCase();
+        if (keyPadMap[k]) {
+            e.preventDefault();
+            triggerPad(keyPadMap[k], true);
+        } else if (k === 's') {
+            e.preventDefault();
+            toggleMasterS2L();
+        } else if (k === 'b') {
+            e.preventDefault();
+            setAllLights(false);
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (keyPadMap[k]) triggerPad(keyPadMap[k], false);
+    });
+
+    function updateS2L(key, val) {
+        sendCmd({ [key]: val });
+    }
+
+    function triggerScream() {
+        sendCmd({ peepScream: true });
+        const btn = document.getElementById('btnPeepScream');
+        if (!btn) return;
+        btn.classList.add('active');
+        const dot = btn.querySelector('.dot');
+        if (dot) dot.className = 'dot amber';
+        setTimeout(() => {
+            btn.classList.remove('active');
+            if (dot) dot.className = 'dot';
+        }, 900);
+    }
+
+    function renderProgramMatrix(containerId, names, activeIdx, cmdKey) {
+        const cont = document.getElementById(containerId);
+        if (!cont) return;
+
+        if (Array.isArray(names) && names.length > 0) {
+            const sig = names.join('|');
+            if (cont.getAttribute('data-sig') !== sig) {
+                cont.setAttribute('data-sig', sig);
+                cont.innerHTML = '';
+                names.forEach((name, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'prog-btn';
+                    btn.textContent = name;
+                    btn.title = name;
+                    btn.onclick = () => sendCmd({ [cmdKey]: idx });
+                    cont.appendChild(btn);
+                });
+            }
         }
 
-        let masterS2LState = false;
-        function toggleMasterS2L() {
-            masterS2LState = !masterS2LState;
-            sendCmd({ setS2LLight: masterS2LState });
+        const btns = cont.querySelectorAll('.prog-btn');
+        btns.forEach((btn, idx) => {
+            btn.classList.toggle('active', activeIdx === idx);
+        });
+    }
+
+    function syncPadUI(padId, ledId, subId, isOn, activeText) {
+        const pad = document.getElementById(padId);
+        const led = document.getElementById(ledId);
+        const sub = document.getElementById(subId);
+        if (pad) pad.classList.toggle('active', !!isOn);
+        if (led) led.className = 'dot' + (isOn ? ' amber' : '');
+        if (sub) sub.textContent = isOn ? activeText : 'Bereit';
+    }
+
+    async function pollState() {
+        if (isPolling) return;
+        isPolling = true;
+
+        try {
+            const r = await fetch('/api/state');
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const st = await r.json();
+            const tel = st.telemetry || {};
+            const op = tel.operator || {};
+
+            document.getElementById('connDot').className = 'dot green';
+            document.getElementById('connText').textContent = 'Online';
+
+            const opDot = document.getElementById('opDot');
+            const opText = document.getElementById('opText');
+            if (op.hasOperator || op.djSeated || op.activeRide === 'dj') {
+                opDot.className = 'dot green';
+                opText.textContent = 'DJ: ' + (op.name || 'Operator');
+            } else {
+                opDot.className = 'dot red';
+                opText.textContent = 'Unbesetzt';
+            }
+
+            const bass = (tel.s2lBass !== undefined) ? tel.s2lBass : (tel.liveBass || 0);
+            const energy = (tel.s2lEnergy !== undefined) ? tel.s2lEnergy : (tel.liveEnergy || 0);
+            document.getElementById('valLiveBass').textContent = bass.toFixed(3);
+            document.getElementById('valLiveEnergy').textContent = energy.toFixed(3);
+            document.getElementById('barBass').style.width = Math.min(100, Math.max(0, bass * 120)) + '%';
+            document.getElementById('barEnergy').style.width = Math.min(100, Math.max(0, energy * 150)) + '%';
+
+            if (tel.s2lLightActive !== undefined) {
+                masterS2LState = !!tel.s2lLightActive;
+                renderMasterS2L(masterS2LState);
+            }
+
+            const chkMap = {
+                chkS2lStrobo: tel.s2lStrobo,
+                chkS2lFlame: tel.s2lFlame,
+                chkS2lFog: tel.s2lFog,
+                chkS2lBubble: tel.s2lBubble,
+                chkS2lLED: tel.s2lLED,
+                chkS2lTowerLights: tel.s2lTowerLights,
+                chkS2lUpperLights: tel.s2lUpperLights,
+                chkS2lInLights: tel.s2lInLights,
+                chkS2lLedWall: tel.s2lLedWall,
+                chkS2lTexAnim: tel.s2lTexAnim
+            };
+            Object.entries(chkMap).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el && val !== undefined) el.checked = !!val;
+            });
+
+            syncPadUI('padCo2', 'ledCo2', 'subCo2', tel.fogOn, 'Aktiv');
+            syncPadUI('padFlame', 'ledFlame', 'subFlame', tel.flameOn, 'Aktiv');
+            syncPadUI('padBubbles', 'ledBubbles', 'subBubbles', tel.bubblesOn, 'Aktiv');
+            syncPadUI('padStrobe', 'ledStrobe', 'subStrobe', tel.stroboOn, 'Aktiv');
+
+            let stageChanged = false;
+            ['stageTowerLights', 'stageUpperLights', 'stageInLights', 'stageLedWall', 'stageTexAnim'].forEach(k => {
+                if (tel[k] !== undefined && lightStates[k] !== !!tel[k]) {
+                    lightStates[k] = !!tel[k];
+                    stageChanged = true;
+                }
+            });
+            if (stageChanged) syncStageLightButtons();
+
+            renderProgramMatrix('mhButtonsContainer', tel.mhProgNames, tel.mhProg, 'setMHProg');
+            renderProgramMatrix('mhColorButtonsContainer', tel.mhColorProgNames, tel.mhColorProg, 'setMHLightProg');
+            renderProgramMatrix('ledProgramsContainer', tel.ledProgNames, tel.cLightProgIndex, 'setLightProg');
+            renderProgramMatrix('ledColorProgContainer', tel.ledColorProgNames, tel.ledColorProgIndex, 'setLedColorProg');
+            renderProgramMatrix('chaserProgContainer', tel.chaserProgNames, tel.chaserProgIndex, 'setChaserProg');
+            renderProgramMatrix('ledWallProgContainer', tel.ledWallProgNames, tel.ledWallProgIndex, 'setLedWallProg');
+
+            if (tel.mhSpeed !== undefined) {
+                const slider = document.getElementById('rangeMhSpeed');
+                const valText = document.getElementById('valMhSpeed');
+                if (slider && document.activeElement !== slider) {
+                    const pct = Math.round(tel.mhSpeed * 100);
+                    slider.value = pct;
+                    if (valText) valText.textContent = pct + '%';
+                }
+            }
+
+            if (tel.ledWallSpeed !== undefined) {
+                const slider = document.getElementById('wallSpeedSlider');
+                const valText = document.getElementById('wallSpeedVal');
+                if (slider && document.activeElement !== slider) {
+                    slider.value = tel.ledWallSpeed;
+                    if (valText) valText.textContent = tel.ledWallSpeed.toFixed(1) + 'x';
+                }
+            }
+        } catch (err) {
+            document.getElementById('connDot').className = 'dot red';
+            document.getElementById('connText').textContent = 'Offline';
+        } finally {
+            isPolling = false;
+            setTimeout(pollState, 150);
         }
+    }
 
-        function setMhSpeed(val) {
-            document.getElementById('valMhSpeed').textContent = val + '%';
-            sendCmd({ mhSpeed: val / 100 });
-        }
-
-        function toggleStageLight(name, btnEl) {
-            lightStates[name] = !lightStates[name];
-            btnEl.classList.toggle('active', lightStates[name]);
-            const pill = btnEl.querySelector('.light-state-pill');
-            if (pill) pill.textContent = lightStates[name] ? 'AN' : 'AUS';
-            
-            const cmd = {};
-            cmd[name] = lightStates[name];
-            sendCmd(cmd);
-        }
-
-        function triggerPad(action, state) {
-            const cmd = {};
-            cmd[action] = state;
-            if (action === 'stageCo2') cmd.setFog = state;
-            if (action === 'stageFlame') cmd.setFlame = state;
-            if (action === 'stageBubbles') cmd.setBubbles = state;
-            if (action === 'stageStrobo') cmd.setStrobo = state;
-            sendCmd(cmd);
-        }
-
-        function updateS2L(key, val) {
-            const cmd = {};
-            cmd[key] = val;
-            sendCmd(cmd);
-        }
-
-        // 100% ECHTE LIVE-TELEMETRIE AUS DEM SPIEL:
-        setInterval(() => {
-            fetch('/api/state')
-                .then(r => r.json())
-                .then(st => {
-                    const tel = st.telemetry || {};
-                    const op = tel.operator || {};
-                    const dot = document.getElementById('opDot');
-                    const text = document.getElementById('opText');
-
-                    // 1. Echter Operator Sitz-Status
-                    if (op.hasOperator || op.djSeated || op.activeRide === 'dj') {
-                        dot.className = 'dj-status-dot active';
-                        text.textContent = 'DJ AM PULT: ' + (op.name || 'OPERATOR');
-                    } else {
-                        dot.className = 'dj-status-dot';
-                        text.textContent = 'PULT UNBESETZT (OPERATOR LOCK)';
-                    }
-
-                    // 2. Echter Bass & Energy aus s2lBass oder liveBass:
-                    const bass = (tel.s2lBass !== undefined) ? tel.s2lBass : (tel.liveBass || 0);
-                    const energy = (tel.s2lEnergy !== undefined) ? tel.s2lEnergy : (tel.liveEnergy || 0);
-                    document.getElementById('valLiveBass').textContent = bass.toFixed(3);
-                    document.getElementById('valLiveEnergy').textContent = energy.toFixed(3);
-
-                    // Master S2L Status Button synchronisieren
-                    const btnS2L = document.getElementById('btnMasterS2L');
-                    const txtS2L = document.getElementById('txtMasterS2L');
-                    if (btnS2L && txtS2L) {
-                        if (tel.s2lLightActive) {
-                            btnS2L.style.background = '#16a34a';
-                            btnS2L.style.borderColor = '#4ade80';
-                            btnS2L.style.boxShadow = '0 0 15px rgba(34, 197, 94, 0.6)';
-                            txtS2L.textContent = '🟢 S2L: AKTIV';
-                        } else {
-                            btnS2L.style.background = '#374151';
-                            btnS2L.style.borderColor = '#6b7280';
-                            btnS2L.style.boxShadow = 'none';
-                            txtS2L.textContent = '🔴 S2L: AUS';
-                        }
-                    }
-
-                    // Echte Audio Spectrum Balken rendern
-                    const bBass = document.getElementById('barBass');
-                    const bEnergy = document.getElementById('barEnergy');
-                    if (bBass) bBass.style.height = Math.min(100, Math.max(5, bass * 120)) + '%';
-                    if (bEnergy) bEnergy.style.height = Math.min(100, Math.max(5, energy * 150)) + '%';
-
-                    const b3 = document.getElementById('bar3');
-                    const b4 = document.getElementById('bar4');
-                    const b5 = document.getElementById('bar5');
-                    const b6 = document.getElementById('bar6');
-                    const b7 = document.getElementById('bar7');
-                    const b8 = document.getElementById('bar8');
-                    // Checkboxen mit Telemetrie synchronisieren falls vom Spiel/Server aktualisiert
-                    if (tel.s2lStrobo !== undefined && document.getElementById('chkS2lStrobo'))
-                        document.getElementById('chkS2lStrobo').checked = !!tel.s2lStrobo;
-                    if (tel.s2lTowerLights !== undefined && document.getElementById('chkS2lTowerLights'))
-                        document.getElementById('chkS2lTowerLights').checked = !!tel.s2lTowerLights;
-                    if (tel.s2lUpperLights !== undefined && document.getElementById('chkS2lUpperLights'))
-                        document.getElementById('chkS2lUpperLights').checked = !!tel.s2lUpperLights;
-                    if (tel.s2lInLights !== undefined && document.getElementById('chkS2lInLights'))
-                        document.getElementById('chkS2lInLights').checked = !!tel.s2lInLights;
-                    if (tel.s2lLedWall !== undefined && document.getElementById('chkS2lLedWall'))
-                        document.getElementById('chkS2lLedWall').checked = !!tel.s2lLedWall;
-                    if (tel.s2lTexAnim !== undefined && document.getElementById('chkS2lTexAnim'))
-                        document.getElementById('chkS2lTexAnim').checked = !!tel.s2lTexAnim;
-                    if (b3) b3.style.height = Math.min(100, Math.max(5, (bass * 0.8 + energy * 0.4) * 100)) + '%';
-                    if (b4) b4.style.height = Math.min(100, Math.max(5, (energy * 0.9) * 100)) + '%';
-                    if (b5) b5.style.height = Math.min(100, Math.max(5, (energy * 0.7) * 100)) + '%';
-                    if (b6) b6.style.height = Math.min(100, Math.max(5, (energy * 0.5) * 100)) + '%';
-                    if (b7) b7.style.height = Math.min(100, Math.max(5, (energy * 0.3) * 100)) + '%';
-                    if (b8) b8.style.height = Math.min(100, Math.max(5, (energy * 0.2) * 100)) + '%';
-
-                    // 3. Echter Live Status der Effekte aus dem Spiel anzeigen
-                    const padCo2 = document.getElementById('padCo2');
-                    const padFlame = document.getElementById('padFlame');
-                    const padBubbles = document.getElementById('padBubbles');
-                    const padStrobe = document.getElementById('padStrobe');
-
-                    if (tel.fogOn) {
-                        padCo2?.classList.add('active');
-                        document.getElementById('subCo2').textContent = 'JET AKTIV (FEUERT)';
-                    } else {
-                        padCo2?.classList.remove('active');
-                        document.getElementById('subCo2').textContent = 'GEDRÜCKT HALTEN FÜR JET';
-                    }
-
-                    if (tel.flameOn) {
-                        padFlame?.classList.add('active');
-                        document.getElementById('subFlame').textContent = 'FEUER AKTIV (FEUERT)';
-                    } else {
-                        padFlame?.classList.remove('active');
-                        document.getElementById('subFlame').textContent = 'GEDRÜCKT HALTEN FÜR FEUER';
-                    }
-
-                    if (tel.bubblesOn) {
-                        padBubbles?.classList.add('active');
-                        document.getElementById('subBubbles').textContent = 'SEIFENBLASEN AKTIV';
-                    } else {
-                        padBubbles?.classList.remove('active');
-                        document.getElementById('subBubbles').textContent = 'SEIFENBLASEN JET';
-                    }
-
-                    if (tel.stroboOn) {
-                        padStrobe?.classList.add('active');
-                        document.getElementById('subStrobo').textContent = 'STROBO AKTIV (BLITZT)';
-                    } else {
-                        padStrobe?.classList.remove('active');
-                        document.getElementById('subStrobo').textContent = 'BLINDER FLASH EFFEKT';
-                    }
-
-                    // 4. Moving Heads Programme live Highlighten & Namen rendern
-                    if (tel.mhProgNames && Array.isArray(tel.mhProgNames) && tel.mhProgNames.length > 0) {
-                        const container = document.getElementById('mhButtonsContainer');
-                        if (container && container.getAttribute('data-loaded') !== 'true') {
-                            container.setAttribute('data-loaded', 'true');
-                            container.innerHTML = '';
-                            tel.mhProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'light-prog-btn' + (tel.mhProg === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ mhProg: idx });
-                                container.appendChild(btn);
-                            });
-                        }
-                    }
-
-                    // 5. Moving Heads Color Programme live Highlighten & Namen rendern
-                    // 5b. Scheinwerfer Programme live Highlighten & Namen rendern
-                    if (tel.ledProgNames && Array.isArray(tel.ledProgNames) && tel.ledProgNames.length > 0) {
-                        const ledCont = document.getElementById('ledProgramsContainer');
-                        if (ledCont && ledCont.getAttribute('data-loaded') !== 'true') {
-                            ledCont.setAttribute('data-loaded', 'true');
-                            ledCont.innerHTML = '';
-                            tel.ledProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'light-prog-btn' + (tel.cLightProgIndex === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ setLightProg: idx });
-                                ledCont.appendChild(btn);
-                            });
-                        } else if (ledCont) {
-                            const btns = ledCont.querySelectorAll('.light-prog-btn');
-                            btns.forEach((btn, idx) => {
-                                btn.classList.toggle('active', tel.cLightProgIndex === idx);
-                            });
-                        }
-                    }
-
-                    // 5c. Echte LED Farben Programme (Texture Animation)
-                    if (tel.ledColorProgNames && Array.isArray(tel.ledColorProgNames) && tel.ledColorProgNames.length > 0) {
-                        const colCont = document.getElementById('ledColorProgContainer');
-                        if (colCont && colCont.getAttribute('data-loaded') !== 'true') {
-                            colCont.setAttribute('data-loaded', 'true');
-                            colCont.innerHTML = '';
-                            tel.ledColorProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'light-prog-btn' + (tel.ledColorProgIndex === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ setLedColorProg: idx });
-                                colCont.appendChild(btn);
-                            });
-                        } else if (colCont) {
-                            const btns = colCont.querySelectorAll('.light-prog-btn');
-                            btns.forEach((btn, idx) => {
-                                btn.classList.toggle('active', tel.ledColorProgIndex === idx);
-                            });
-                        }
-                    }
-
-                    // 5d. Chaser Lauflicht-Muster
-                    if (tel.chaserProgNames && Array.isArray(tel.chaserProgNames) && tel.chaserProgNames.length > 0) {
-                        const chaserCont = document.getElementById('chaserProgContainer');
-                        if (chaserCont && chaserCont.getAttribute('data-loaded') !== 'true') {
-                            chaserCont.setAttribute('data-loaded', 'true');
-                            chaserCont.innerHTML = '';
-                            tel.chaserProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'light-prog-btn' + (tel.chaserProgIndex === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ setChaserProg: idx });
-                                chaserCont.appendChild(btn);
-                            });
-                        } else if (chaserCont) {
-                            const btns = chaserCont.querySelectorAll('.light-prog-btn');
-                            btns.forEach((btn, idx) => {
-                                btn.classList.toggle('active', tel.chaserProgIndex === idx);
-                            });
-                        }
-                    }
-
-                    // 5e. LED Videowall (Leinwand) Programme & Speed
-                    if (tel.ledWallSpeed !== undefined && document.getElementById('wallSpeedSlider')) {
-                        const slider = document.getElementById('wallSpeedSlider');
-                        if (document.activeElement !== slider) slider.value = tel.ledWallSpeed;
-                        const valText = document.getElementById('wallSpeedVal');
-                        if (valText) valText.textContent = tel.ledWallSpeed.toFixed(1) + 'x';
-                    }
-                    if (tel.ledWallProgNames && Array.isArray(tel.ledWallProgNames) && tel.ledWallProgNames.length > 0) {
-                        const wallCont = document.getElementById('ledWallProgContainer');
-                        if (wallCont && wallCont.getAttribute('data-loaded') !== 'true') {
-                            wallCont.setAttribute('data-loaded', 'true');
-                            wallCont.innerHTML = '';
-                            tel.ledWallProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'light-prog-btn' + (tel.ledWallProgIndex === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ setLedWallProg: idx });
-                                wallCont.appendChild(btn);
-                            });
-                        } else if (wallCont) {
-                            const btns = wallCont.querySelectorAll('.light-prog-btn');
-                            btns.forEach((btn, idx) => {
-                                btn.classList.toggle('active', tel.ledWallProgIndex === idx);
-                            });
-                        }
-                    }
-
-                    if (tel.mhColorProgNames && Array.isArray(tel.mhColorProgNames) && tel.mhColorProgNames.length > 0) {
-                        const colContainer = document.getElementById('mhColorButtonsContainer');
-                        if (colContainer && colContainer.getAttribute('data-loaded') !== 'true') {
-                            colContainer.setAttribute('data-loaded', 'true');
-                            colContainer.innerHTML = '';
-                            tel.mhColorProgNames.forEach((name, idx) => {
-                                const btn = document.createElement('button');
-                                btn.className = 'color-prog-btn' + (tel.mhColorProg === idx ? ' active' : '');
-                                btn.textContent = name;
-                                btn.onclick = () => sendCmd({ mhColorProg: idx });
-                                colContainer.appendChild(btn);
-                            });
-                        }
-                    }
-
-                    // 6. Echte Live-Geschwindigkeit des Moving Head Sliders synchronisieren
-                    if (tel.mhSpeed !== undefined) {
-                        const slider = document.getElementById('rangeMhSpeed');
-                        const valText = document.getElementById('valMhSpeed');
-                        if (slider && document.activeElement !== slider) {
-                            const pct = Math.round(tel.mhSpeed * 100);
-                            slider.value = pct;
-                            if (valText) valText.textContent = pct + '%';
-                        }
-                    }
-
-                    // 7. Echter Live-Zustand der Peep Interaktionen
-                    const btnHands = document.getElementById('btnPeepHands');
-                    const btnClap = document.getElementById('btnPeepClap');
-                    if (btnHands) btnHands.style.opacity = tel.peepHandsUp ? '1.0' : '0.8';
-                    if (btnClap) btnClap.style.opacity = tel.peepClap ? '1.0' : '0.8';
-                })
-                .catch(() => {});
-        }, 200);
-    </script>
+    pollState();
+</script>
 </body>
 </html>

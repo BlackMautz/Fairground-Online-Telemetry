@@ -1570,6 +1570,550 @@ async function runBoosterAutoRoutine(tourIdx = 0, durationMin = 3, skipWait = fa
     boosterAutoDriveState.phase = boosterAutoCancel ? "GESTOPPT" : "BEREIT";
 }
 
+// --- ROTATOR (SPACE TRAINER) AUTODRIVE ENGINE ---
+let rotatorAutoDriveState = {
+    running: false,
+    phase: "BEREIT",
+    remaining: 0,
+    timeFormatted: "3:00",
+    tourIndex: 0,
+    tourName: "Tour 1: Classic Space-Mix",
+    loop: false,
+    pauseSec: 30,
+    durationMin: 3,
+    jinglePeepReact: jingleConfig.enabled
+};
+let rotatorAutoCancel = false;
+let rotatorForceStart = false;
+
+function setRotatorPhase(phase, sec) {
+    rotatorAutoDriveState.phase = phase;
+    if (sec !== undefined) {
+        rotatorAutoDriveState.remaining = Math.max(0, Math.round(sec));
+        const m = Math.floor(rotatorAutoDriveState.remaining / 60);
+        const s = rotatorAutoDriveState.remaining % 60;
+        rotatorAutoDriveState.timeFormatted = `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+}
+
+async function waitRotatorCancelable(ms) {
+    const start = Date.now();
+    while (Date.now() - start < ms) {
+        if (rotatorAutoCancel || !rotatorAutoDriveState.running) return false;
+        await new Promise(r => setTimeout(r, 150));
+    }
+    return true;
+}
+
+function stopRotatorAutoDrive() {
+    rotatorAutoCancel = true;
+    rotatorForceStart = false;
+    rotatorAutoDriveState.running = false;
+    rotatorAutoDriveState.phase = "GESTOPPT";
+    writeCommand({
+        setRotatorMainSpeed: 0,
+        setRotatorCrossSpeed: 0,
+        setRotatorInvertorSpeed: 0,
+        setRotatorMainOn: false,
+        setRotatorCrossOn: false,
+        setRotatorInvertorOn: false,
+        setRotatorHub: 0
+    });
+}
+
+async function runRotatorAutoRoutine(tourIdx = 0, durationMin = 3, forceStart = false) {
+    if (rotatorAutoDriveState.running) stopRotatorAutoDrive();
+    await new Promise(r => setTimeout(r, 300));
+
+    rotatorAutoCancel = false;
+    rotatorForceStart = !!forceStart;
+    rotatorAutoDriveState.running = true;
+    rotatorAutoDriveState.tourIndex = tourIdx;
+    rotatorAutoDriveState.tourName =
+        tourIdx === 4 ? "Tour 5: Dynamische Kirmes-Tour (Jede Fahrt neu!)" :
+        (tourIdx === 3 ? "Tour 4: Kirmes-Original (Profi-Showfahrt)" :
+        (tourIdx === 2 ? "Tour 3: Extreme Invertor-Show" :
+        (tourIdx === 1 ? "Tour 2: High-Speed Rotation" : "Tour 1: Classic Space-Mix")));
+    rotatorAutoDriveState.durationMin = Math.max(2, Math.min(5, durationMin || 3));
+
+    while (rotatorAutoDriveState.running && !rotatorAutoCancel) {
+        let timerInterval = null;
+        try {
+            // 1. Nur booten/einschalten, wenn das Fahrgeschäft noch nicht bereit ist
+            const stInit = getMergedState();
+            const rotInit = (stInit.telemetry && stInit.telemetry.rotator) ? stInit.telemetry.rotator : {};
+            if (!rotInit.booted || !rotInit.pumpOn || !rotInit.compOn || !rotInit.ridePossibleOn) {
+                setRotatorPhase("SYSTEM-BOOT...", 0);
+                if (!rotInit.booted) {
+                    writeCommand({ setRotatorRideOn: true });
+                    for (let b = 0; b < 20; b++) {
+                        const st = getMergedState();
+                        const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                        if (rot.booted) break;
+                        if (!await waitRotatorCancelable(500)) break;
+                    }
+                    if (rotatorAutoCancel) break;
+                }
+                writeCommand({
+                    setRotatorPump: true,
+                    setRotatorComp: true,
+                    setRotatorPossible: true
+                });
+                if (!await waitRotatorCancelable(1000)) break;
+            }
+
+            // 2. Auf Fahrgäste warten (sofern kein Sofort-Start)
+            if (!rotatorForceStart) {
+                setRotatorPhase("WARTE AUF FAHRGÄSTE...", 0);
+                while (!rotatorAutoCancel && !rotatorForceStart) {
+                    const st = getMergedState();
+                    const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                    if ((rot.occupiedSeats || 0) > 0) break;
+                    if (!await waitRotatorCancelable(1000)) break;
+                }
+                if (rotatorAutoCancel) break;
+
+                if (!rotatorForceStart) {
+                    for (let w = 4; w > 0; w--) {
+                        if (rotatorAutoCancel || rotatorForceStart) break;
+                        setRotatorPhase(`EINSTEIGEN (${w}s)...`, w);
+                        if (!await waitRotatorCancelable(1000)) break;
+                    }
+                    if (rotatorAutoCancel) break;
+                }
+            }
+            rotatorForceStart = false;
+
+            // 3. Bügel schließen & warten bis Harness_Closed == true
+            setRotatorPhase("BÜGEL SCHLIESSEN...", 0);
+            writeCommand({ setRotatorHarness: true });
+            for (let h = 0; h < 20; h++) {
+                const st = getMergedState();
+                const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                if (rot.harnessClosed) break;
+                if (!await waitRotatorCancelable(500)) break;
+            }
+            if (rotatorAutoCancel) break;
+
+            // 4. Abkassieren & DISPATCH EIN (Pflicht für Fahrt, Podium & Motoren!)
+            setRotatorPhase("DISPATCH & FREIGABE...", 0);
+            writeCommand({ collectTokens: true, setRotatorDispatch: true });
+            if (!await waitRotatorCancelable(1200)) break;
+
+            // 5. Wie in echt: Erst Haupt-Arm & Kreuz einschalten (Hub bleibt noch unten!)
+            writeCommand({
+                setRotatorMainOn: true,
+                setRotatorCrossOn: true
+            });
+            if (!await waitRotatorCancelable(500)) break;
+
+            let currentSec = rotatorAutoDriveState.durationMin * 60;
+            timerInterval = setInterval(() => {
+                if (currentSec > 0 && !rotatorAutoCancel && rotatorAutoDriveState.running) {
+                    currentSec--;
+                    rotatorAutoDriveState.remaining = currentSec;
+                    const m = Math.floor(currentSec / 60);
+                    const s = currentSec % 60;
+                    rotatorAutoDriveState.timeFormatted = `${m}:${s < 10 ? '0' : ''}${s}`;
+                }
+            }, 1000);
+
+            const scaleMs = (ms) => Math.max(1000, Math.round(ms * (rotatorAutoDriveState.durationMin / 3)));
+
+            // Hilfsfunktion: Hub hochfahren und warten bis oben (Invertor frei)
+            const liftHubAndEnableInvertor = async () => {
+                writeCommand({ setRotatorHub: 1 });
+                for (let hu = 0; hu < 24; hu++) {
+                    const st = getMergedState();
+                    const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                    if (rot.hubMode === 2 || rot.invPossible) break;
+                    if (!await waitRotatorCancelable(500)) return false;
+                }
+                if (rotatorAutoCancel) return false;
+                writeCommand({ setRotatorInvertorOn: true });
+                return await waitRotatorCancelable(400);
+            };
+
+            if (tourIdx === 0) {
+                // ~175s bei 3 Min
+                setRotatorPhase("ANFAHRT UNTEN (HAUPT + KREUZ)", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.55, setRotatorCrossSpeed: 0.50 });
+                if (!await waitRotatorCancelable(scaleMs(6000))) break;
+
+                setRotatorPhase("HUB 50% — SCHRÄG-KICK", currentSec);
+                writeCommand({ setRotatorHub: 1, setRotatorMainSpeed: 0.72, setRotatorCrossSpeed: -0.60 });
+                if (!await waitRotatorCancelable(2500)) break;
+                writeCommand({ setRotatorHub: 0 });
+                if (!await waitRotatorCancelable(scaleMs(14000))) break;
+
+                setRotatorPhase("HUB GANZ HOCH & INVERTOR", currentSec);
+                if (!await liftHubAndEnableInvertor()) break;
+
+                setRotatorPhase("ÜBERSCHLAG-WELLE", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.78, setRotatorCrossSpeed: 0.72, setRotatorInvertorSpeed: 0.68 });
+                if (!await waitRotatorCancelable(scaleMs(28000))) break;
+
+                setRotatorPhase("GEGENLAUF-ATTACK", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.88, setRotatorCrossSpeed: -0.85, setRotatorInvertorSpeed: -0.80 });
+                if (!await waitRotatorCancelable(scaleMs(32000))) break;
+
+                setRotatorPhase("HANGTIME SPECIAL", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.40, setRotatorCrossSpeed: -0.35, setRotatorInvertorSpeed: -0.92 });
+                if (!await waitRotatorCancelable(scaleMs(22000))) break;
+
+                setRotatorPhase("AUFDREHEN ZUM FINALE", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.90, setRotatorCrossSpeed: 0.88, setRotatorInvertorSpeed: 0.90 });
+                if (!await waitRotatorCancelable(scaleMs(25000))) break;
+
+                setRotatorPhase("FINALE 100% VOLLGAS!", currentSec);
+                writeCommand({ setRotatorMainSpeed: 1.0, setRotatorCrossSpeed: -1.0, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+            } else if (tourIdx === 1) {
+                // ~175s bei 3 Min
+                setRotatorPhase("TURBO-ANFAHRT UNTEN", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.75, setRotatorCrossSpeed: -0.70 });
+                if (!await waitRotatorCancelable(scaleMs(6000))) break;
+
+                setRotatorPhase("HUB HOCH & VOLLLAST", currentSec);
+                if (!await liftHubAndEnableInvertor()) break;
+                writeCommand({ setRotatorMainSpeed: 0.95, setRotatorCrossSpeed: -0.92, setRotatorInvertorSpeed: 0.88 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+
+                setRotatorPhase("INVERTOR-PEITSCHE 100%", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.45, setRotatorCrossSpeed: -0.50, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(24000))) break;
+
+                setRotatorPhase("DOPPEL-REVERSE TURBO", currentSec);
+                writeCommand({ setRotatorMainSpeed: -0.95, setRotatorCrossSpeed: 0.92, setRotatorInvertorSpeed: -0.95 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+
+                setRotatorPhase("GEGENLAUF-MIX", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.90, setRotatorCrossSpeed: 0.90, setRotatorInvertorSpeed: -1.0 });
+                if (!await waitRotatorCancelable(scaleMs(30000))) break;
+
+                setRotatorPhase("100% ALL-AXIS OVERDRIVE!", currentSec);
+                writeCommand({ setRotatorMainSpeed: 1.0, setRotatorCrossSpeed: -1.0, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+            } else if (tourIdx === 2) {
+                // ~175s bei 3 Min
+                setRotatorPhase("WARMLAUF HAUPT & KREUZ", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.60, setRotatorCrossSpeed: 0.60 });
+                if (!await waitRotatorCancelable(scaleMs(6000))) break;
+
+                setRotatorPhase("HUB HOCH — INVERTOR-SHOW 100%", currentSec);
+                if (!await liftHubAndEnableInvertor()) break;
+                writeCommand({ setRotatorMainSpeed: 0.85, setRotatorCrossSpeed: 0.85, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(32000))) break;
+
+                setRotatorPhase("KOPFSTAND HANGTIME", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.28, setRotatorCrossSpeed: 0.22, setRotatorInvertorSpeed: -1.0 });
+                if (!await waitRotatorCancelable(scaleMs(24000))) break;
+
+                setRotatorPhase("SLINGSHOT WHIP", currentSec);
+                writeCommand({ setRotatorMainSpeed: -0.95, setRotatorCrossSpeed: 0.92, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(32000))) break;
+
+                setRotatorPhase("TRIPLE-REVERSE CHAOS 100%", currentSec);
+                writeCommand({ setRotatorMainSpeed: -1.0, setRotatorCrossSpeed: -1.0, setRotatorInvertorSpeed: -1.0 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+
+                setRotatorPhase("EXTREME FINALE 100%!", currentSec);
+                writeCommand({ setRotatorMainSpeed: 1.0, setRotatorCrossSpeed: -1.0, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(35000))) break;
+            } else if (tourIdx === 3) {
+                // =========================================================================
+                // TOUR 4: REALISTISCHE PROFI-SHOWFAHRT ("Kirmes-Original", ~175s bei 3 Min)
+                // =========================================================================
+                setRotatorPhase("ANFAHRT UNTEN (WARM-UP)", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.50, setRotatorCrossSpeed: 0.45 });
+                if (!await waitRotatorCancelable(scaleMs(6000))) break;
+
+                setRotatorPhase("HUB 50% (SCHRÄGFAHRT)", currentSec);
+                writeCommand({ setRotatorHub: 1, setRotatorMainSpeed: 0.65, setRotatorCrossSpeed: 0.55 });
+                if (!await waitRotatorCancelable(2500)) break;
+                writeCommand({ setRotatorHub: 0 });
+                if (!await waitRotatorCancelable(scaleMs(14000))) break;
+
+                setRotatorPhase("HUB HOCH & SANFTE ÜBERSCHLÄGE", currentSec);
+                if (!await liftHubAndEnableInvertor()) break;
+                writeCommand({ setRotatorMainSpeed: 0.72, setRotatorCrossSpeed: 0.65, setRotatorInvertorSpeed: 0.55 });
+                if (!await waitRotatorCancelable(scaleMs(22000))) break;
+
+                setRotatorPhase("POWER-GEGENLAUF", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.85, setRotatorCrossSpeed: -0.82, setRotatorInvertorSpeed: -0.78 });
+                if (!await waitRotatorCancelable(scaleMs(28000))) break;
+
+                setRotatorPhase("HANGTIME / KOPFSTAND-SHOW", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.35, setRotatorCrossSpeed: -0.25, setRotatorInvertorSpeed: -0.90 });
+                if (!await waitRotatorCancelable(scaleMs(22000))) break;
+
+                setRotatorPhase("KIRMES-WELLE (GEGEN-MIX)", currentSec);
+                writeCommand({ setRotatorMainSpeed: -0.88, setRotatorCrossSpeed: 0.85, setRotatorInvertorSpeed: 0.88 });
+                if (!await waitRotatorCancelable(scaleMs(26000))) break;
+
+                setRotatorPhase("FINALE STUFE 1 (AUFDREHEN)", currentSec);
+                writeCommand({ setRotatorMainSpeed: 0.88, setRotatorCrossSpeed: 0.85, setRotatorInvertorSpeed: 0.88 });
+                if (!await waitRotatorCancelable(scaleMs(20000))) break;
+
+                setRotatorPhase("FINALE STUFE 2 (100% VOLLGAS!)", currentSec);
+                writeCommand({ setRotatorMainSpeed: 1.0, setRotatorCrossSpeed: -1.0, setRotatorInvertorSpeed: 1.0 });
+                if (!await waitRotatorCancelable(scaleMs(32000))) break;
+            } else {
+                // =========================================================================
+                // TOUR 5: DYNAMISCHE KIRMES-TOUR (JEDE FAHRT EINZIGARTIG, ~175s bei 3 Min)
+                // =========================================================================
+                const rand = (min, max) => min + Math.random() * (max - min);
+                const randInt = (min, max) => Math.floor(rand(min, max + 1));
+                const randSign = () => (Math.random() < 0.5 ? 1 : -1);
+                const r2 = (n) => Math.round(n * 100) / 100;
+                const shuffle = (arr) => {
+                    const copy = [...arr];
+                    for (let i = copy.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [copy[i], copy[j]] = [copy[j], copy[i]];
+                    }
+                    return copy;
+                };
+
+                let aborted = false;
+                const startDirMain = randSign();
+                const startDirCross = Math.random() < 0.5 ? startDirMain : -startDirMain;
+                const withHalfLift = Math.random() < 0.65;
+
+                // 1. ANFAHRT UNTEN (6s)
+                setRotatorPhase(
+                    startDirMain === startDirCross ? "ANFAHRT UNTEN (GLEICHLAUF)" : "ANFAHRT UNTEN (GEGENLAUF)",
+                    currentSec
+                );
+                writeCommand({
+                    setRotatorMainSpeed: r2(startDirMain * rand(0.48, 0.58)),
+                    setRotatorCrossSpeed: r2(startDirCross * rand(0.45, 0.55))
+                });
+                if (!await waitRotatorCancelable(scaleMs(6000))) break;
+
+                // 2. OPTIONAL: 50%-SCHRÄGFAHRT
+                if (withHalfLift) {
+                    setRotatorPhase("HUB 50% (SCHRÄGFAHRT)", currentSec);
+                    writeCommand({
+                        setRotatorHub: 1,
+                        setRotatorMainSpeed: r2(startDirMain * rand(0.62, 0.70)),
+                        setRotatorCrossSpeed: r2(startDirCross * rand(0.55, 0.62))
+                    });
+                    if (!await waitRotatorCancelable(2500)) break;
+                    writeCommand({ setRotatorHub: 0 });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(11000, 14000)))) break;
+                }
+
+                // 3. GANZ HOCH & ERSTE SANFTE ÜBERSCHLÄGE
+                setRotatorPhase("HUB HOCH & INVERTOR START", currentSec);
+                writeCommand({
+                    setRotatorMainSpeed: r2(startDirMain * rand(0.70, 0.78)),
+                    setRotatorCrossSpeed: r2(startDirCross * rand(0.62, 0.70))
+                });
+                if (!await liftHubAndEnableInvertor()) break;
+
+                const firstInvDir = randSign();
+                setRotatorPhase("ERSTE ÜBERSCHLÄGE", currentSec);
+                writeCommand({
+                    setRotatorMainSpeed: r2(startDirMain * rand(0.70, 0.78)),
+                    setRotatorCrossSpeed: r2(startDirCross * rand(0.62, 0.70)),
+                    setRotatorInvertorSpeed: r2(firstInvDir * rand(0.52, 0.65))
+                });
+                if (!await waitRotatorCancelable(scaleMs(randInt(18000, 22000)))) break;
+
+                // 4. MITTELTEIL: 3 ZUFÄLLIGE SHOW-MANÖVER AUS 5 BAUSTEINEN (~24-28s pro Manöver)
+                const maneuvers = shuffle([
+                    "POWER_GEGENLAUF",
+                    "HANGTIME_SHOW",
+                    "KIRMES_WELLE",
+                    "DOPPEL_UMSCHWUNG",
+                    "SCHWEBE_PAUSE"
+                ]).slice(0, 3);
+
+                for (const move of maneuvers) {
+                    const dMain = randSign();
+                    const dCross = -dMain;
+
+                    if (move === "POWER_GEGENLAUF") {
+                        setRotatorPhase("POWER-GEGENLAUF", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(dMain * rand(0.82, 0.90)),
+                            setRotatorCrossSpeed: r2(dCross * rand(0.80, 0.88)),
+                            setRotatorInvertorSpeed: r2(dCross * rand(0.75, 0.85))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(24000, 28000)))) { aborted = true; break; }
+                    } else if (move === "HANGTIME_SHOW") {
+                        setRotatorPhase("HANGTIME / KOPFSTAND-SHOW", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(dMain * rand(0.30, 0.38)),
+                            setRotatorCrossSpeed: r2(dCross * rand(0.22, 0.30)),
+                            setRotatorInvertorSpeed: r2(randSign() * rand(0.88, 0.96))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(20000, 24000)))) { aborted = true; break; }
+                    } else if (move === "KIRMES_WELLE") {
+                        const waveDir = randSign();
+                        setRotatorPhase("KIRMES-WELLE (GEGEN-MIX)", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(waveDir * rand(0.85, 0.92)),
+                            setRotatorCrossSpeed: r2(-waveDir * rand(0.82, 0.90)),
+                            setRotatorInvertorSpeed: r2(-waveDir * rand(0.82, 0.90))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(22000, 26000)))) { aborted = true; break; }
+                    } else if (move === "DOPPEL_UMSCHWUNG") {
+                        const dir1 = randSign();
+                        setRotatorPhase("SHOW-WECHSEL (1/2)", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(dir1 * rand(0.72, 0.80)),
+                            setRotatorCrossSpeed: r2(dir1 * rand(0.70, 0.78)),
+                            setRotatorInvertorSpeed: r2(-dir1 * rand(0.68, 0.78))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(11000, 14000)))) { aborted = true; break; }
+
+                        setRotatorPhase("SHOW-WECHSEL (KONTER!)", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(dir1 * rand(0.82, 0.90)),
+                            setRotatorCrossSpeed: r2(-dir1 * rand(0.82, 0.90)),
+                            setRotatorInvertorSpeed: r2(dir1 * rand(0.80, 0.88))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(12000, 15000)))) { aborted = true; break; }
+                    } else if (move === "SCHWEBE_PAUSE") {
+                        setRotatorPhase("LUFT HOLEN (MODERAT)", currentSec);
+                        writeCommand({
+                            setRotatorMainSpeed: r2(dMain * rand(0.45, 0.55)),
+                            setRotatorCrossSpeed: r2(dMain * rand(0.42, 0.52)),
+                            setRotatorInvertorSpeed: r2(dMain * rand(0.35, 0.45))
+                        });
+                        if (!await waitRotatorCancelable(scaleMs(randInt(15000, 19000)))) { aborted = true; break; }
+                    }
+                }
+                if (aborted) break;
+
+                // 5. ZUFÄLLIGES FINALE MIT 100% VOLLGAS-PHASE (3 Varianten)
+                const finaleType = randInt(1, 3);
+                const finDir = randSign();
+
+                if (finaleType === 1) {
+                    setRotatorPhase("FINALE STUFE 1 (AUFDREHEN)", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 0.88),
+                        setRotatorCrossSpeed: r2(finDir * 0.85),
+                        setRotatorInvertorSpeed: r2(finDir * 0.88)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(16000, 20000)))) break;
+
+                    setRotatorPhase("FINALE STUFE 2 (100% VOLLGAS!)", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 1.0),
+                        setRotatorCrossSpeed: r2(finDir * 1.0),
+                        setRotatorInvertorSpeed: r2(finDir * 1.0)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(28000, 34000)))) break;
+                } else if (finaleType === 2) {
+                    setRotatorPhase("FINALE: TURBO-AUFBAU", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 0.85),
+                        setRotatorCrossSpeed: r2(-finDir * 0.82),
+                        setRotatorInvertorSpeed: r2(finDir * 0.85)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(16000, 20000)))) break;
+
+                    setRotatorPhase("FINALE: 100% GEGENLAUF-ESKALATION!", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 1.0),
+                        setRotatorCrossSpeed: r2(-finDir * 1.0),
+                        setRotatorInvertorSpeed: r2(finDir * 1.0)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(28000, 34000)))) break;
+                } else {
+                    setRotatorPhase("FINALE: NOCHMAL GAS GEBEN!", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 0.92),
+                        setRotatorCrossSpeed: r2(finDir * 0.90),
+                        setRotatorInvertorSpeed: r2(finDir * 0.92)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(16000, 20000)))) break;
+
+                    setRotatorPhase("FINALE: 100% GEGEN-SCHOCK!", currentSec);
+                    writeCommand({
+                        setRotatorMainSpeed: r2(finDir * 1.0),
+                        setRotatorCrossSpeed: r2(-finDir * 1.0),
+                        setRotatorInvertorSpeed: r2(-finDir * 1.0)
+                    });
+                    if (!await waitRotatorCancelable(scaleMs(randInt(28000, 34000)))) break;
+                }
+            }
+
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+
+            // 7. Blitzschnelles Fahrtende: Haupt-Arm & Kreuz SOFORT auf 0% abbremsen, während Invertor parkt!
+            setRotatorPhase("INVERTOR PARKEN & ABBREMSEN...", 0);
+            writeCommand({
+                setRotatorMainSpeed: 0,
+                setRotatorCrossSpeed: 0,
+                setRotatorInvertorOn: true,
+                setRotatorInvertorPark: true
+            });
+            for (let pk = 0; pk < 15; pk++) {
+                const st = getMergedState();
+                const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                if (rot.invParked || Math.abs(rot.invSpeed || 0) < 0.03) break;
+                if (!await waitRotatorCancelable(300)) break;
+            }
+            if (rotatorAutoCancel) break;
+
+            writeCommand({ setRotatorInvertorOn: false });
+            if (!await waitRotatorCancelable(250)) break;
+
+            // 8. Hub absenken & warten bis Hub unten UND Haupt-Arm <= 8% (sonst sperrt das Spiel Dispatch AUS & Bügel AUF!)
+            setRotatorPhase("HUB RUNTER & AUSLAUFEN...", 0);
+            writeCommand({
+                setRotatorHub: -1,
+                setRotatorMainSpeed: 0,
+                setRotatorCrossSpeed: 0
+            });
+            for (let hd = 0; hd < 40; hd++) {
+                const st = getMergedState();
+                const rot = (st.telemetry && st.telemetry.rotator) ? st.telemetry.rotator : {};
+                const mainDone = Math.abs(rot.mainSpeed || 0) <= 0.08;
+                const crossDone = Math.abs(rot.crossSpeed || 0) <= 0.08;
+                if ((rot.hubMode === 0 || rot.hubDown) && mainDone && crossDone) break;
+                if (!await waitRotatorCancelable(300)) break;
+            }
+            if (rotatorAutoCancel) break;
+
+            // 9. Motoren aus, Dispatch AUS & Bügel sofort AUF
+            setRotatorPhase("DISPATCH AUS & BÜGEL AUF...", 0);
+            writeCommand({
+                setRotatorMainOn: false,
+                setRotatorCrossOn: false,
+                setRotatorDispatch: false
+            });
+            if (!await waitRotatorCancelable(350)) break;
+            writeCommand({ setRotatorHarness: false });
+            if (!await waitRotatorCancelable(600)) break;
+
+            if (rotatorAutoDriveState.loop && !rotatorAutoCancel) {
+                let remPause = Math.max(10, parseInt(rotatorAutoDriveState.pauseSec) || 30);
+                while (remPause > 0 && !rotatorAutoCancel && rotatorAutoDriveState.loop) {
+                    setRotatorPhase(`FAHRGASTWECHSEL (${remPause}s)`, remPause);
+                    if (!await waitRotatorCancelable(1000)) break;
+                    remPause--;
+                }
+            } else {
+                break;
+            }
+        } catch (err) {
+            console.error('Rotator AutoDrive error:', err);
+            break;
+        } finally {
+            if (timerInterval) clearInterval(timerInterval);
+        }
+    }
+
+    rotatorAutoDriveState.running = false;
+    rotatorAutoDriveState.phase = rotatorAutoCancel ? "GESTOPPT" : "BEREIT";
+}
+
 // --- PINBALL (FLIPPER) AUTODRIVE ENGINE ---
 let pinballAutoDriveState = {
     running: false,
@@ -3391,7 +3935,8 @@ function getMergedState() {
         xplosionAutoDrive: xplosionAutoDriveState,
         pinballAutoDrive: pinballAutoDriveState,
         boosterAutoDrive: boosterAutoDriveState,
-        soundExpressAutoDrive: soundExpressAutoDriveState
+        soundExpressAutoDrive: soundExpressAutoDriveState,
+        rotatorAutoDrive: rotatorAutoDriveState
     };
 }
 
@@ -3503,8 +4048,8 @@ function checkJinglePeepReaction(mergedState) {
         }
         lastJingleIdentity = currentIdentity;
 
-        // Reagieren, wenn entweder Breakdance oder Pinball AutoDrive aktiv ist ODER allgemein wenn Jingle-Reaktion an ist!
-        const anyRideReactEnabled = !!(autoDriveState.jinglePeepReact || pinballAutoDriveState.jinglePeepReact || jingleConfig.enabled);
+        // Reagieren, wenn entweder Breakdance, Pinball oder Rotator AutoDrive aktiv ist ODER allgemein wenn Jingle-Reaktion an ist!
+        const anyRideReactEnabled = !!(autoDriveState.jinglePeepReact || pinballAutoDriveState.jinglePeepReact || rotatorAutoDriveState.jinglePeepReact || jingleConfig.enabled);
         if (!startedOrChanged) return;
         if (!anyRideReactEnabled) return;
 
@@ -3562,7 +4107,7 @@ function checkJinglePeepReaction(mergedState) {
         const ratio = Number((0.55 + Math.random() * 0.35).toFixed(2)); // 55% bis 90% der Besucher reagieren
 
         setTimeout(() => {
-            const stillActive = !!(autoDriveState.jinglePeepReact || pinballAutoDriveState.jinglePeepReact || jingleConfig.enabled);
+            const stillActive = !!(autoDriveState.jinglePeepReact || pinballAutoDriveState.jinglePeepReact || rotatorAutoDriveState.jinglePeepReact || jingleConfig.enabled);
             if (!stillActive) return;
             if (chosen === 'hands') {
                 writeCommand({ peepHandsUp: true, peepRatio: ratio });
@@ -3811,6 +4356,70 @@ const server = http.createServer((req, res) => {
                     return res.end(JSON.stringify({ success: true, boosterAutoDrive: boosterAutoDriveState }));
                 } else if (data.action === 'stop') {
                     stopBoosterAutoDrive();
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, running: false }));
+                }
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: 'Unknown action' }));
+            } catch (err) {
+                res.writeHead(400, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: err.message }));
+            }
+        });
+        return;
+    } else if (req.method === 'POST' && req.url === '/api/rotator-autodrive') {
+        let body = '';
+        req.on('data', chunk => { body += chunk.toString(); });
+        req.on('end', () => {
+            try {
+                const data = JSON.parse(body || '{}');
+                if (data.action === 'start' || data.action === 'force_start') {
+                    let isSeatedRotator = false;
+                    try {
+                        if (fs.existsSync(TELEMETRY_FILE)) {
+                            const telRaw = fs.readFileSync(TELEMETRY_FILE, 'utf8');
+                            if (telRaw.trim().length > 0) lastValidTelemetry = JSON.parse(telRaw);
+                        }
+                    } catch (e) {}
+                    if (lastValidTelemetry && lastValidTelemetry.operator) {
+                        isSeatedRotator = !!lastValidTelemetry.operator.rotatorSeated;
+                    }
+                    if (!isSeatedRotator) {
+                        res.writeHead(200, { 'Content-Type': 'application/json' });
+                        return res.end(JSON.stringify({
+                            success: false,
+                            blocked: true,
+                            reason: 'Du sitzt im Spiel nicht am Rotator-Pult!'
+                        }));
+                    }
+                    if (data.action === 'force_start') rotatorForceStart = true;
+                    const tour = parseInt(data.tour !== undefined ? data.tour : 0) || 0;
+                    if (data.loop !== undefined) rotatorAutoDriveState.loop = !!data.loop;
+                    if (data.pauseSec !== undefined) rotatorAutoDriveState.pauseSec = Math.max(10, parseInt(data.pauseSec) || 30);
+                    if (data.durationMin !== undefined) rotatorAutoDriveState.durationMin = Math.max(2, Math.min(5, parseInt(data.durationMin) || 3));
+                    if (data.jinglePeepReact !== undefined) {
+                        rotatorAutoDriveState.jinglePeepReact = !!data.jinglePeepReact;
+                        jingleConfig.enabled = rotatorAutoDriveState.jinglePeepReact;
+                        saveJingleConfig();
+                    }
+                    if (!rotatorAutoDriveState.running || data.action === 'start') {
+                        runRotatorAutoRoutine(tour, rotatorAutoDriveState.durationMin, data.action === 'force_start');
+                    }
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, running: true }));
+                } else if (data.action === 'config') {
+                    if (data.loop !== undefined) rotatorAutoDriveState.loop = !!data.loop;
+                    if (data.pauseSec !== undefined) rotatorAutoDriveState.pauseSec = Math.max(10, parseInt(data.pauseSec) || 30);
+                    if (data.durationMin !== undefined) rotatorAutoDriveState.durationMin = Math.max(2, Math.min(5, parseInt(data.durationMin) || 3));
+                    if (data.jinglePeepReact !== undefined) {
+                        rotatorAutoDriveState.jinglePeepReact = !!data.jinglePeepReact;
+                        jingleConfig.enabled = rotatorAutoDriveState.jinglePeepReact;
+                        saveJingleConfig();
+                    }
+                    res.writeHead(200, { 'Content-Type': 'application/json' });
+                    return res.end(JSON.stringify({ success: true, rotatorAutoDrive: rotatorAutoDriveState }));
+                } else if (data.action === 'stop') {
+                    stopRotatorAutoDrive();
                     res.writeHead(200, { 'Content-Type': 'application/json' });
                     return res.end(JSON.stringify({ success: true, running: false }));
                 }
@@ -4126,6 +4735,7 @@ const server = http.createServer((req, res) => {
                 let isSeatedBooster = false;
                 let isSeatedXplosion = false;
                 let isSeatedPinball = false;
+                let isSeatedRotator = false;
                 try {
                     if (fs.existsSync(TELEMETRY_FILE)) {
                         const telRaw = fs.readFileSync(TELEMETRY_FILE, 'utf8');
@@ -4140,22 +4750,23 @@ const server = http.createServer((req, res) => {
                     isSeatedBooster = !!lastValidTelemetry.operator.boosterSeated;
                     isSeatedXplosion = !!lastValidTelemetry.operator.xplosionSeated;
                     isSeatedPinball = !!lastValidTelemetry.operator.pinballSeated;
+                    isSeatedRotator = !!lastValidTelemetry.operator.rotatorSeated;
                     const isSeatedDJ = !!(lastValidTelemetry.operator.djSeated || lastValidTelemetry.operator.activeRide === 'dj');
-                    isSeatedAny = !!lastValidTelemetry.operator.hasOperator || isSeatedMegaDance || isSeatedBooster || isSeatedXplosion || isSeatedPinball || isSeatedDJ;
+                    isSeatedAny = !!lastValidTelemetry.operator.hasOperator || isSeatedMegaDance || isSeatedBooster || isSeatedXplosion || isSeatedPinball || isSeatedRotator || isSeatedDJ;
                 } else if (lastValidTelemetry && lastValidTelemetry.selfControlling) {
                     isSeatedAny = true;
                 }
 
                 // Allowed commands while unseated: Emergency stop, Host controls, and passive S2L config checkboxes
                 const allowedAlways = [
-                    'eStop', 'setXplosionEStop', 'setPinballEStop', 'setWorldTime', 'setWeatherId', 'setRealTimeMode',
+                    'eStop', 'setXplosionEStop', 'setPinballEStop', 'setRotatorEStop', 'setWorldTime', 'setWeatherId', 'setRealTimeMode',
                     'setPeepsEnabled', 'setMaxPeeps', 'ticketPriceUp', 'ticketPriceDown',
                     's2lSensitivity', 's2lPresetLow', 's2lPresetHigh', 's2lStrobo', 's2lFog', 's2lFlame',
                     's2lLED', 's2lLight1', 's2lLight2', 's2lLight3', 's2lLight4', 's2lLight5', 's2lLight6',
                     's2lLight7', 's2lLight8', 's2lLight9', 's2lColorStrobe', 's2lSpot', 's2lBubble',
                     's2lPeepsHands', 's2lPeepsClap',
                     's2lAllEffects', 's2lNightMode', 's2lLoop', 's2lKreuzMotorPauseEnabled', 's2lTowerLights', 's2lUpperLights', 's2lInLights', 's2lLedWall', 's2lTexAnim', 'setS2LLight',
-                    'setLightProg', 'setTLProg', 'setMHLightProg', 'mhColorProg', 'mhProg', 'mhSpeed', 'setMHGobo', 'setMHGoboRot', 'setMHIntensity', 'setMHLightSync', 'setMHOn', 'setSpotsOn', 'setSpotColor',
+                    'setLightProg', 'setTLProg', 'setMHLightProg', 'setMHProg', 'setMHSpeed', 'mhColorProg', 'mhProg', 'mhSpeed', 'setMHGobo', 'setMHGoboRot', 'setMHIntensity', 'setMHLightSync', 'setMHOn', 'setSpotsOn', 'setSpotColor',
                     'setLedColorProg', 'setChaserProg', 'setLedWallProg', 'setLedWallSpeed', 'setAllLightsOn'
                 ];
 
@@ -4195,6 +4806,16 @@ const server = http.createServer((req, res) => {
                     'setPinballAutoBrake', 'setPinballHub', 'setPinballReset', 'setPinballEStop'
                 ];
 
+                const rotatorCommands = [
+                    'setRotatorRideOn', 'setRotatorPump', 'setRotatorComp', 'setRotatorPossible',
+                    'setRotatorDispatch', 'setRotatorHarness', 'setRotatorHub',
+                    'setRotatorMainOn', 'setRotatorCrossOn', 'setRotatorInvertorOn',
+                    'setRotatorMainSpeed', 'setRotatorCrossSpeed', 'setRotatorInvertorSpeed',
+                    'setRotatorMainDir', 'setRotatorCrossDir', 'setRotatorInvertorDir',
+                    'setRotatorMainPark', 'setRotatorCrossPark', 'setRotatorInvertorPark',
+                    'setRotatorReset', 'setRotatorEStop'
+                ];
+
                 const allowedCommands = {};
                 let hasBlockedCommands = false;
                 let blockedReason = '';
@@ -4229,6 +4850,13 @@ const server = http.createServer((req, res) => {
                         } else {
                             hasBlockedCommands = true;
                             blockedReason = 'Flipper (Pinball) Pult ist im Spiel nicht besetzt!';
+                        }
+                    } else if (rotatorCommands.includes(key)) {
+                        if (isSeatedRotator || isSeatedAny) {
+                            allowedCommands[key] = data[key];
+                        } else {
+                            hasBlockedCommands = true;
+                            blockedReason = 'Rotator Pult ist im Spiel nicht besetzt!';
                         }
                     } else {
                         // General show/light/music/peep/S2L commands: ONLY allow if local player is seated at an operator desk!

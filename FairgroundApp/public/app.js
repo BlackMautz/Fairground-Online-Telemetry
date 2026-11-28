@@ -405,28 +405,33 @@ function switchActiveRide(mode) {
     document.getElementById('tabRideXplosion')?.classList.toggle('active', mode === 'xplosion');
     document.getElementById('tabRidePinball')?.classList.toggle('active', mode === 'pinball');
     document.getElementById('tabRideSoundExpress')?.classList.toggle('active', mode === 'soundexpress');
+    document.getElementById('tabRideRotator')?.classList.toggle('active', mode === 'rotator');
 
     const mdView = document.getElementById('driveViewMegaDance');
     const boosterView = document.getElementById('driveViewBooster');
     const xplosionView = document.getElementById('driveViewXplosion');
     const pinballView = document.getElementById('driveViewPinball');
     const seView = document.getElementById('driveViewSoundExpress');
+    const rotView = document.getElementById('driveViewRotator');
     if (mdView) mdView.style.display = (mode === 'megadance') ? 'block' : 'none';
     if (boosterView) boosterView.style.display = (mode === 'booster') ? 'block' : 'none';
     if (xplosionView) xplosionView.style.display = (mode === 'xplosion') ? 'block' : 'none';
     if (pinballView) pinballView.style.display = (mode === 'pinball') ? 'block' : 'none';
     if (seView) seView.style.display = (mode === 'soundexpress') ? 'block' : 'none';
+    if (rotView) rotView.style.display = (mode === 'rotator') ? 'block' : 'none';
 
     const leftMd = document.getElementById('leftViewMegaDance');
     const leftBooster = document.getElementById('leftViewBooster');
     const leftXplosion = document.getElementById('leftViewXplosion');
     const leftPinball = document.getElementById('leftViewPinball');
     const leftSe = document.getElementById('leftViewSoundExpress');
+    const leftRot = document.getElementById('leftViewRotator');
     if (leftMd) leftMd.style.display = (mode === 'megadance') ? 'block' : 'none';
     if (leftBooster) leftBooster.style.display = (mode === 'booster') ? 'block' : 'none';
     if (leftXplosion) leftXplosion.style.display = (mode === 'xplosion') ? 'block' : 'none';
     if (leftPinball) leftPinball.style.display = (mode === 'pinball') ? 'block' : 'none';
     if (leftSe) leftSe.style.display = (mode === 'soundexpress') ? 'block' : 'none';
+    if (leftRot) leftRot.style.display = (mode === 'rotator') ? 'block' : 'none';
 
     const sub = document.getElementById('rideDeskSub');
     if (sub) {
@@ -435,6 +440,7 @@ function switchActiveRide(mode) {
         else if (mode === 'xplosion') sub.textContent = 'LEITSTAND / XPLOSION SKYSHOT';
         else if (mode === 'pinball') sub.textContent = 'LEITSTAND / FLIPPER (PINBALL)';
         else if (mode === 'soundexpress') sub.textContent = 'LEITSTAND / SOUND EXPRESS';
+        else if (mode === 'rotator') sub.textContent = 'LEITSTAND / ROTATOR';
     }
 
     const isXplosion = (mode === 'xplosion');
@@ -566,7 +572,8 @@ function updateUI(data) {
         const xplosionSeated = !!tel.operator.xplosionSeated;
         const pinballSeated = !!tel.operator.pinballSeated;
         const soundExpressSeated = !!tel.operator.soundExpressSeated;
-        const hasOp = mdSeated || boosterSeated || xplosionSeated || pinballSeated || soundExpressSeated;
+        const rotatorSeated = !!tel.operator.rotatorSeated;
+        const hasOp = mdSeated || boosterSeated || xplosionSeated || pinballSeated || soundExpressSeated || rotatorSeated;
 
         // Auto-Switch Tab zum aktuell im Spiel besetzten Fahrgeschäft
         if (tel.operator.activeRide === 'pinball' && activeRideMode !== 'pinball') {
@@ -579,9 +586,11 @@ function updateUI(data) {
             switchActiveRide('megadance');
         } else if (tel.operator.activeRide === 'soundexpress' && activeRideMode !== 'soundexpress') {
             switchActiveRide('soundexpress');
+        } else if (tel.operator.activeRide === 'rotator' && activeRideMode !== 'rotator') {
+            switchActiveRide('rotator');
         }
 
-        const currentRideSeated = (activeRideMode === 'megadance') ? mdSeated : (activeRideMode === 'booster' ? boosterSeated : (activeRideMode === 'pinball' ? pinballSeated : (activeRideMode === 'soundexpress' ? soundExpressSeated : xplosionSeated)));
+        const currentRideSeated = (activeRideMode === 'megadance') ? mdSeated : (activeRideMode === 'booster' ? boosterSeated : (activeRideMode === 'pinball' ? pinballSeated : (activeRideMode === 'soundexpress' ? soundExpressSeated : (activeRideMode === 'rotator' ? rotatorSeated : xplosionSeated))));
 
         let opStatusTitle = 'UNBESETZT';
         if (hasOp) {
@@ -590,6 +599,7 @@ function updateUI(data) {
             else if (boosterSeated) opStatusTitle = 'OPERATOR (BOOSTER)';
             else if (mdSeated) opStatusTitle = 'OPERATOR (MEGADANCE)';
             else if (soundExpressSeated) opStatusTitle = 'OPERATOR (SOUND EXPRESS)';
+            else if (rotatorSeated) opStatusTitle = 'OPERATOR (ROTATOR)';
         }
 
         setText('operatorNameVal', tel.operator.name || (hasOp ? 'Bediener' : 'Unbesetzt'));
@@ -612,6 +622,7 @@ function updateUI(data) {
         document.body.classList.toggle('xplosion-locked', !xplosionSeated);
         document.body.classList.toggle('pinball-locked', !pinballSeated);
         document.body.classList.toggle('soundexpress-locked', !soundExpressSeated);
+        document.body.classList.toggle('rotator-locked', !rotatorSeated);
     }
 
     // In-Game Time & Weather
@@ -853,7 +864,8 @@ function updateUI(data) {
             const xplosionSeated = tel.operator ? !!tel.operator.xplosionSeated : false;
             const pinballSeated = tel.operator ? !!tel.operator.pinballSeated : false;
             const soundExpressSeated = tel.operator ? !!tel.operator.soundExpressSeated : false;
-            const currentRideSeated = (activeRideMode === 'megadance') ? mdSeated : (activeRideMode === 'booster' ? boosterSeated : (activeRideMode === 'pinball' ? pinballSeated : (activeRideMode === 'soundexpress' ? soundExpressSeated : xplosionSeated)));
+            const rotatorSeated = tel.operator ? !!tel.operator.rotatorSeated : false;
+            const currentRideSeated = (activeRideMode === 'megadance') ? mdSeated : (activeRideMode === 'booster' ? boosterSeated : (activeRideMode === 'pinball' ? pinballSeated : (activeRideMode === 'soundexpress' ? soundExpressSeated : (activeRideMode === 'rotator' ? rotatorSeated : xplosionSeated))));
 
             if (!currentRideSeated) {
                 badge.textContent = `${activeRideMode.toUpperCase()} UNBESETZT`;
@@ -952,6 +964,21 @@ function updateUI(data) {
             const safetyPill = document.getElementById('harnessSafetyPill');
             if (safetyPill) {
                 safetyPill.className = 'safety-indicator ' + (se.harnessClosed ? 'safe' : 'danger');
+            }
+        } else if (activeRideMode === 'rotator') {
+            const rot = tel.rotator || {};
+            const totalS = rot.totalSeats || 20;
+            const closedS = rot.closedSeats || 0;
+            const occS = rot.occupiedSeats || 0;
+            const occPct = totalS > 0 ? Math.round((occS / totalS) * 100) : 0;
+            setText('safetyText', `BÜGEL: ${closedS} / ${totalS} BÜGEL`);
+            setText('occDetailVal', `${occS} / ${totalS} Plätze besetzt`);
+            setText('occPctVal', `${occPct}%`);
+            const bar = document.getElementById('occBarFill');
+            if (bar) bar.style.width = `${occPct}%`;
+            const safetyPill = document.getElementById('harnessSafetyPill');
+            if (safetyPill) {
+                safetyPill.className = 'safety-indicator ' + (rot.harnessClosed ? 'safe' : 'danger');
             }
         }
 
@@ -1201,6 +1228,43 @@ function updateUI(data) {
                 if (led) { led.style.background = ''; led.style.boxShadow = ''; }
             }
         }
+    }
+
+    // Rotator Live-Status & AutoDrive Rendering
+    if (data.rotatorAutoDrive) {
+        const rad = data.rotatorAutoDrive;
+        const btn = document.getElementById('btnRotatorAutoDriveToggle');
+        const led = document.getElementById('adRotatorLed');
+        const lbl = document.getElementById('adRotatorBtnLabel');
+        const phaseTxt = document.getElementById('adRotatorPhaseText');
+        const badge = document.getElementById('adRotatorTimerBadge');
+        if (phaseTxt) {
+            phaseTxt.textContent = rad.phase || 'BEREIT';
+            phaseTxt.style.color = rad.running ? '#22c55e' : '#22d3ee';
+        }
+        if (badge) {
+            badge.textContent = rad.timeFormatted || '0:00';
+            badge.style.color = rad.running ? '#22d3ee' : '#fff';
+        }
+        const jCheck = document.getElementById('adRotatorJingleReactCheck');
+        if (jCheck && rad.jinglePeepReact !== undefined && document.activeElement !== jCheck) {
+            jCheck.checked = !!rad.jinglePeepReact;
+        }
+        if (btn) {
+            btn.classList.toggle('active', !!rad.running);
+            if (rad.running) {
+                btn.style.borderColor = '#ef4444';
+                if (lbl) lbl.textContent = 'ABBRECHEN';
+                if (led) { led.style.background = '#ef4444'; led.style.boxShadow = '0 0 8px #ef4444'; }
+            } else {
+                btn.style.borderColor = '#06b6d4';
+                if (lbl) lbl.textContent = 'STARTEN';
+                if (led) { led.style.background = ''; led.style.boxShadow = ''; }
+            }
+        }
+    }
+    if (tel && tel.rotator) {
+        renderRotatorTelemetry(tel.rotator);
     }
 
     // Sound Express Telemetry & AutoDrive Rendering
@@ -1498,12 +1562,21 @@ function switchMhTab(tab) {
     document.getElementById('tabBtnMhProg')?.classList.toggle('active', tab === 'prog');
     document.getElementById('tabBtnMhColor')?.classList.toggle('active', tab === 'color');
     document.getElementById('tabBtnMhGobo')?.classList.toggle('active', tab === 'gobo');
+    document.getElementById('tabBtnSpotsProg')?.classList.toggle('active', tab === 'spots');
+    document.getElementById('tabBtnChaserProg')?.classList.toggle('active', tab === 'chaser');
+    document.getElementById('tabBtnLedColorProg')?.classList.toggle('active', tab === 'ledcol');
 
     document.getElementById('panelMhProg')?.classList.toggle('active', tab === 'prog');
     document.getElementById('panelMhColor')?.classList.toggle('active', tab === 'color');
     document.getElementById('panelMhGobo')?.classList.toggle('active', tab === 'gobo');
+    document.getElementById('panelSpotsProg')?.classList.toggle('active', tab === 'spots');
+    document.getElementById('panelChaserProg')?.classList.toggle('active', tab === 'chaser');
+    document.getElementById('panelLedColorProg')?.classList.toggle('active', tab === 'ledcol');
 }
 
+let lastSpotsProgNames = [];
+let lastChaserProgNames = [];
+let lastLedColorProgNames = [];
 function updateMhMatrix(tel) {
     if (activeRideMode === 'pinball' || activeRideMode === 'xplosion') {
         const ledColors = (tel.ledProgNames && tel.ledProgNames.length > 0)
@@ -1532,6 +1605,18 @@ function updateMhMatrix(tel) {
     renderMhGrid('gridMhProg', progs, curProg, 'setMHProg', lastMhProgNames);
     renderMhGrid('gridMhColor', colors, curColor, 'setMHLightProg', lastMhColorNames);
     renderMhGrid('gridMhGobo', gobos, curGobo, 'setMHGobo', lastMhGoboNames);
+
+    const spotProgs = (tel.ledProgNames && tel.ledProgNames.length > 0) ? tel.ledProgNames : [];
+    const curSpotProg = tel.cLightProgIndex !== undefined ? tel.cLightProgIndex : 0;
+    if (spotProgs.length > 0) renderMhGrid('gridSpotsProg', spotProgs, curSpotProg, 'setLightProg', lastSpotsProgNames);
+
+    const chaserProgs = (tel.chaserProgNames && tel.chaserProgNames.length > 0) ? tel.chaserProgNames : [];
+    const curChaserProg = tel.chaserProgIndex !== undefined ? tel.chaserProgIndex : 0;
+    if (chaserProgs.length > 0) renderMhGrid('gridChaserProg', chaserProgs, curChaserProg, 'setChaserProg', lastChaserProgNames);
+
+    const ledColProgs = (tel.ledColorProgNames && tel.ledColorProgNames.length > 0) ? tel.ledColorProgNames : [];
+    const curLedColProg = tel.ledColorProgIndex !== undefined ? tel.ledColorProgIndex : 0;
+    if (ledColProgs.length > 0) renderMhGrid('gridLedColorProg', ledColProgs, curLedColProg, 'setLedColorProg', lastLedColorProgNames);
 }
 
 function renderMhGrid(containerId, list, activeIdx, cmdKey, lastCacheList) {
@@ -2457,11 +2542,12 @@ async function updateBoosterAutoDriveConfig() {
     const loop = document.getElementById('adBoosterLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adBoosterPauseSelect')?.value) || 30;
     const durationMin = parseInt(document.getElementById('adBoosterDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adBoosterJingleReactCheck')?.checked;
     try {
         await fetch('/api/booster-autodrive', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'config', loop, pauseSec, durationMin })
+            body: JSON.stringify({ action: 'config', loop, pauseSec, durationMin, jinglePeepReact })
         });
     } catch (e) {}
 }
@@ -2480,11 +2566,12 @@ async function toggleBoosterAutoDrive() {
     const loop = document.getElementById('adBoosterLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adBoosterPauseSelect')?.value) || 30;
     const durationMin = parseInt(document.getElementById('adBoosterDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adBoosterJingleReactCheck')?.checked;
     try {
         const res = await fetch('/api/booster-autodrive', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'start', tour, loop, pauseSec, durationMin })
+            body: JSON.stringify({ action: 'start', tour, loop, pauseSec, durationMin, jinglePeepReact })
         });
         const result = await res.json();
         if (result && result.blocked) {
@@ -2498,11 +2585,12 @@ async function forceStartBoosterAutoDrive() {
     const loop = document.getElementById('adBoosterLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adBoosterPauseSelect')?.value) || 30;
     const durationMin = parseInt(document.getElementById('adBoosterDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adBoosterJingleReactCheck')?.checked;
     try {
         const res = await fetch('/api/booster-autodrive', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'force_start', tour, loop, pauseSec, durationMin })
+            body: JSON.stringify({ action: 'force_start', tour, loop, pauseSec, durationMin, jinglePeepReact })
         });
         const result = await res.json();
         if (result && result.blocked) {
@@ -2544,11 +2632,12 @@ async function updateSoundExpressAutoDriveConfig() {
     const loop = document.getElementById('adSeLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adSePauseSelect')?.value, 10) || 30;
     const durationMin = parseInt(document.getElementById('adSeDurationSelect')?.value, 10) || 3;
+    const jinglePeepReact = !!document.getElementById('adSeJingleReactCheck')?.checked;
     try {
         await fetch('/api/soundexpress-autodrive', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'config', tour, loop, pauseSec, durationMin })
+            body: JSON.stringify({ action: 'config', tour, loop, pauseSec, durationMin, jinglePeepReact })
         });
     } catch (e) {}
 }
@@ -2559,6 +2648,7 @@ async function toggleSoundExpressAutoDrive() {
     const loop = document.getElementById('adSeLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adSePauseSelect')?.value, 10) || 30;
     const durationMin = parseInt(document.getElementById('adSeDurationSelect')?.value, 10) || 3;
+    const jinglePeepReact = !!document.getElementById('adSeJingleReactCheck')?.checked;
     try {
         const res = await fetch('/api/soundexpress-autodrive', {
             method: 'POST',
@@ -2568,7 +2658,8 @@ async function toggleSoundExpressAutoDrive() {
                 tour,
                 loop,
                 pauseSec,
-                durationMin
+                durationMin,
+                jinglePeepReact
             })
         });
         const result = await res.json();
@@ -2583,6 +2674,7 @@ async function forceStartSoundExpressAutoDrive() {
     const loop = document.getElementById('adSeLoopCheck')?.checked || false;
     const pauseSec = parseInt(document.getElementById('adSePauseSelect')?.value, 10) || 30;
     const durationMin = parseInt(document.getElementById('adSeDurationSelect')?.value, 10) || 3;
+    const jinglePeepReact = !!document.getElementById('adSeJingleReactCheck')?.checked;
     try {
         const res = await fetch('/api/soundexpress-autodrive', {
             method: 'POST',
@@ -2592,7 +2684,8 @@ async function forceStartSoundExpressAutoDrive() {
                 tour,
                 loop,
                 pauseSec,
-                durationMin
+                durationMin,
+                jinglePeepReact
             })
         });
         const result = await res.json();
@@ -2663,9 +2756,192 @@ window.updateSoundExpressAutoDriveConfig = updateSoundExpressAutoDriveConfig;
 window.toggleSoundExpressAutoDrive = toggleSoundExpressAutoDrive;
 window.forceStartSoundExpressAutoDrive = forceStartSoundExpressAutoDrive;
 
+// --- ROTATOR (SPACE TRAINER) STEUERUNG & TELEMETRIE ---
+let lastRotatorState = {};
+function renderRotatorTelemetry(rot) {
+    lastRotatorState = rot || {};
+    document.getElementById('btnRotatorRideOn')?.classList.toggle('active', !!rot.rideOn);
+    document.getElementById('btnRotatorPump')?.classList.toggle('active', !!rot.pumpOn);
+    document.getElementById('btnRotatorComp')?.classList.toggle('active', !!rot.compOn);
+    document.getElementById('btnRotatorPossible')?.classList.toggle('active', !!rot.ridePossibleOn);
+
+    document.getElementById('btnRotatorMainOn')?.classList.toggle('active', !!rot.mainOn);
+    document.getElementById('btnRotatorCrossOn')?.classList.toggle('active', !!rot.crossOn);
+    document.getElementById('btnRotatorInvOn')?.classList.toggle('active', !!rot.invOn);
+
+    document.getElementById('btnRotatorMainDir')?.classList.toggle('active', rot.mainDir === 0);
+    document.getElementById('btnRotatorCrossDir')?.classList.toggle('active', rot.crossDir === 0);
+    document.getElementById('btnRotatorInvDir')?.classList.toggle('active', rot.invDir === 0);
+
+    document.getElementById('btnRotatorMainPark')?.classList.toggle('active', !!rot.mainParked);
+    document.getElementById('btnRotatorCrossPark')?.classList.toggle('active', !!rot.crossParked);
+    document.getElementById('btnRotatorInvPark')?.classList.toggle('active', !!rot.invParked);
+
+    const setAxisUi = (faderId, valId, pct) => {
+        const p = Math.round((pct || 0) * 100);
+        const f = document.getElementById(faderId);
+        if (f && document.activeElement !== f) f.value = p;
+        setText(valId, `${p}%`);
+    };
+    setAxisUi('faderRotatorMain', 'valRotatorMain', rot.mainPoti ?? rot.mainSpeed);
+    setAxisUi('faderRotatorCross', 'valRotatorCross', rot.crossPoti ?? rot.crossSpeed);
+    setAxisUi('faderRotatorInv', 'valRotatorInv', rot.invPoti ?? rot.invSpeed);
+
+    const bootedBadge = document.getElementById('rotBootedBadge');
+    if (bootedBadge) {
+        bootedBadge.textContent = rot.booted ? 'ONLINE' : 'OFFLINE';
+        bootedBadge.className = 'status-badge ' + (rot.booted ? 'safe' : 'warn');
+    }
+    const dispBadge = document.getElementById('rotDispatchBadge');
+    if (dispBadge) {
+        dispBadge.textContent = rot.dispatch ? 'AKTIV' : 'AUS';
+        dispBadge.className = 'status-badge ' + (rot.dispatch ? 'safe' : 'warn');
+    }
+    const hubBadge = document.getElementById('rotHubBadge');
+    if (hubBadge) {
+        const isUp = rot.hubMode === 2 || !rot.hubDown;
+        hubBadge.textContent = rot.hubMode === 2 ? 'OBEN (INVERTOR FREI)' : (rot.hubMode === 1 ? 'FÄHRT HOCH' : (rot.hubMode === 3 ? 'FÄHRT RUNTER' : 'UNTEN (EINSTIEG)'));
+        hubBadge.className = 'status-badge ' + (isUp ? 'safe' : 'warn');
+    }
+    const harnBadge = document.getElementById('rotHarnessBadge');
+    if (harnBadge) {
+        harnBadge.textContent = rot.harnessClosed ? 'GESCHLOSSEN' : 'OFFEN';
+        harnBadge.className = 'status-badge ' + (rot.harnessClosed ? 'safe' : 'danger');
+    }
+
+    setText('rotSeatsSummary', `${rot.occupiedSeats || 0}/${rot.totalSeats || 0}`);
+    renderRotatorSeats(rot.seats || []);
+}
+
+function renderRotatorSeats(seats) {
+    const grid = document.getElementById('rotatorSeatsGrid');
+    if (!grid) return;
+    if (!Array.isArray(seats) || seats.length === 0) {
+        grid.innerHTML = '<div style="grid-column: span 5; text-align:center; color:#71717a; font-size:0.75rem;">Keine Sitzdaten</div>';
+        return;
+    }
+    if (grid.childElementCount !== seats.length) {
+        grid.innerHTML = '';
+        seats.forEach(s => {
+            const node = document.createElement('div');
+            node.id = `rot_seat_node_${s.id}`;
+            node.className = 'gondola-node empty';
+            node.textContent = s.id;
+            grid.appendChild(node);
+        });
+    }
+    seats.forEach(s => {
+        const node = document.getElementById(`rot_seat_node_${s.id}`);
+        if (!node) return;
+        node.className = 'gondola-node ' + (s.occupied ? (s.closed ? 'safe' : 'danger') : 'empty');
+        node.title = `Sitz ${s.id}: ${s.occupied ? 'Besetzt' : 'Frei'} | Bügel: ${s.closed ? 'ZU' : 'OFFEN'}`;
+    });
+}
+
+function sendRotatorSpeed(axis, val) {
+    const num = Math.max(-100, Math.min(100, parseFloat(val) || 0));
+    const norm = num / 100;
+    if (axis === 'main') {
+        setText('valRotatorMain', `${Math.round(num)}%`);
+        sendCmd({ setRotatorMainSpeed: norm });
+    } else if (axis === 'cross') {
+        setText('valRotatorCross', `${Math.round(num)}%`);
+        sendCmd({ setRotatorCrossSpeed: norm });
+    } else if (axis === 'inv') {
+        setText('valRotatorInv', `${Math.round(num)}%`);
+        sendCmd({ setRotatorInvertorSpeed: norm });
+    }
+}
+
+function setRotatorSpeedPreset(axis, pct) {
+    const id = axis === 'main' ? 'faderRotatorMain' : (axis === 'cross' ? 'faderRotatorCross' : 'faderRotatorInv');
+    const el = document.getElementById(id);
+    if (el) el.value = pct;
+    sendRotatorSpeed(axis, pct);
+}
+
+function toggleRotatorBool(stateKey, cmdKey) {
+    const cur = !!lastRotatorState[stateKey];
+    sendCmd({ [cmdKey]: !cur });
+}
+
+function toggleRotatorDir(axis) {
+    if (axis === 'main') sendCmd({ setRotatorMainDir: lastRotatorState.mainDir === 0 ? 1 : 0 });
+    else if (axis === 'cross') sendCmd({ setRotatorCrossDir: lastRotatorState.crossDir === 0 ? 1 : 0 });
+    else if (axis === 'inv') sendCmd({ setRotatorInvertorDir: lastRotatorState.invDir === 0 ? 1 : 0 });
+}
+
+function toggleRotatorPark(axis) {
+    if (axis === 'main') sendCmd({ setRotatorMainPark: !lastRotatorState.mainParked });
+    else if (axis === 'cross') sendCmd({ setRotatorCrossPark: !lastRotatorState.crossParked });
+    else if (axis === 'inv') sendCmd({ setRotatorInvertorPark: !lastRotatorState.invParked });
+}
+
+async function updateRotatorAutoDriveConfig() {
+    const loop = !!document.getElementById('adRotatorLoopCheck')?.checked;
+    const pauseSec = parseInt(document.getElementById('adRotatorPauseSelect')?.value) || 30;
+    const durationMin = parseInt(document.getElementById('adRotatorDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adRotatorJingleReactCheck')?.checked;
+    try {
+        await fetch('/api/rotator-autodrive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'config', loop, pauseSec, durationMin, jinglePeepReact })
+        });
+    } catch (e) {}
+}
+
+async function toggleRotatorAutoDrive() {
+    const isRunning = document.getElementById('btnRotatorAutoDriveToggle')?.classList.contains('active');
+    const tour = parseInt(document.getElementById('adRotatorTourSelect')?.value) || 0;
+    const loop = !!document.getElementById('adRotatorLoopCheck')?.checked;
+    const pauseSec = parseInt(document.getElementById('adRotatorPauseSelect')?.value) || 30;
+    const durationMin = parseInt(document.getElementById('adRotatorDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adRotatorJingleReactCheck')?.checked;
+    try {
+        const res = await fetch('/api/rotator-autodrive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(isRunning ? { action: 'stop' } : { action: 'start', tour, loop, pauseSec, durationMin, jinglePeepReact })
+        });
+        const data = await res.json();
+        if (data && data.blocked && data.reason) {
+            alert(data.reason);
+        }
+    } catch (e) {}
+}
+
+async function forceStartRotatorAutoDrive() {
+    const tour = parseInt(document.getElementById('adRotatorTourSelect')?.value) || 0;
+    const loop = !!document.getElementById('adRotatorLoopCheck')?.checked;
+    const pauseSec = parseInt(document.getElementById('adRotatorPauseSelect')?.value) || 30;
+    const durationMin = parseInt(document.getElementById('adRotatorDurationSelect')?.value) || 3;
+    const jinglePeepReact = !!document.getElementById('adRotatorJingleReactCheck')?.checked;
+    try {
+        const res = await fetch('/api/rotator-autodrive', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'force_start', tour, loop, pauseSec, durationMin, jinglePeepReact })
+        });
+        const data = await res.json();
+        if (data && data.blocked && data.reason) {
+            alert(data.reason);
+        }
+    } catch (e) {}
+}
+
+window.sendRotatorSpeed = sendRotatorSpeed;
+window.setRotatorSpeedPreset = setRotatorSpeedPreset;
+window.toggleRotatorBool = toggleRotatorBool;
+window.toggleRotatorDir = toggleRotatorDir;
+window.toggleRotatorPark = toggleRotatorPark;
+window.updateRotatorAutoDriveConfig = updateRotatorAutoDriveConfig;
+window.toggleRotatorAutoDrive = toggleRotatorAutoDrive;
+window.forceStartRotatorAutoDrive = forceStartRotatorAutoDrive;
+
 // --- GitHub Update-Checker fuer Fairground-Online-Telemetry ---
 (async function checkTelemetryModUpdate() {
-    const CURRENT_TELEMETRY_VERSION = '1.1.1';
+    const CURRENT_TELEMETRY_VERSION = '1.1.2';
     try {
         const res = await fetch('https://api.github.com/repos/BlackMautz/Fairground-Online-Telemetry/releases?per_page=1');
         if (!res.ok) return;
