@@ -1,5 +1,12 @@
 # Changelog – Fairground Online Telemetry & Web-Fahrpult
 
+## v1.1.4 (2026-11-29)
+
+### Hotfix
+- **Kein ungewolltes Licht-Aus am Mega Dancer / Fahrgeschäften:** `setLightOff` im S2L-Lauflicht schaltet nicht mehr über `ExecuteAllLights(false)` die komplette Fahrgeschäft-Beleuchtung aus.
+
+---
+
 ## v1.1.3 (2026-11-29)
 
 ### Verbesserungen & Bugfixes

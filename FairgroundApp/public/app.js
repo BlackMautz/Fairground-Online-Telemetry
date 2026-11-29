@@ -2941,7 +2941,7 @@ window.forceStartRotatorAutoDrive = forceStartRotatorAutoDrive;
 
 // --- GitHub Update-Checker fuer Fairground-Online-Telemetry ---
 (async function checkTelemetryModUpdate() {
-    const CURRENT_TELEMETRY_VERSION = '1.1.3';
+    const CURRENT_TELEMETRY_VERSION = '1.1.4';
     try {
         const res = await fetch('https://api.github.com/repos/BlackMautz/Fairground-Online-Telemetry/releases?per_page=1');
         if (!res.ok) return;
